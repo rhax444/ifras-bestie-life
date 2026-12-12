@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import { Mat, Glow, useTextTexture } from './Props'
+import StaticBatch, { DYN } from './StaticBatch'
 import { useHeartGeometry, InteractMarker } from './Collectibles'
 import { useGame } from '../../store/useGame'
 import { FRIEND_NAME } from '../../config/gameConfig'
@@ -100,7 +101,7 @@ function GiftBurst() {
     hearts.current.instanceMatrix.needsUpdate = true
   })
   return (
-    <group>
+    <group userData={DYN}>
       <instancedMesh ref={confetti} args={[null, null, N]}>
         <planeGeometry args={[0.09, 0.14]} />
         <meshStandardMaterial side={THREE.DoubleSide} emissive="#ffffff" emissiveIntensity={0.15} />
@@ -145,7 +146,7 @@ function Gift() {
   })
   const ribbon = '#c8b6f2'
   return (
-    <group position={[0, 0.86, -2.5]}>
+    <group position={[0, 0.86, -2.5]} userData={DYN}>
       <pointLight ref={light} position={[0, 1.2, 0]} color="#ffd9a8" intensity={2} distance={9} decay={1.5} />
       <group ref={box}>
         <mesh castShadow>
@@ -246,7 +247,8 @@ export default function SecretRoom() {
   }, [])
   const W = '#ffd6e6'
   return (
-    <group>
+    // everything that never moves is merged into a few draw calls (the gift and all animation stay as they are)
+    <StaticBatch>
       <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -1]}>
         <planeGeometry args={[14.6, 12.6]} />
         <meshStandardMaterial map={plank} roughness={0.8} />
@@ -316,6 +318,6 @@ export default function SecretRoom() {
       <pointLight position={[4, 3, -4]} color="#c8b6f2" intensity={6} distance={12} decay={1.5} />
       <pointLight position={[0, 3.5, 3]} color="#ffe0b0" intensity={5} distance={12} decay={1.5} />
       <InteractMarker />
-    </group>
+    </StaticBatch>
   )
 }

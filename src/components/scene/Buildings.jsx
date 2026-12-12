@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { DYN } from './StaticBatch'
 import { Mat, Sign, useTextTexture, Glow, Bush } from './Props'
 import NPC, { NPC_LOOKS } from './NPC'
 import { DrinkCup } from './Character'
@@ -215,7 +216,7 @@ export function Bedroom() {
           <boxGeometry args={[0.16, 0.28, 0.02]} />
           <Mat color="#4a3b5c" />
         </mesh>
-        <mesh ref={phoneRef} position={[0, 0.672, -0.05]} rotation={[-Math.PI / 2, 0, 0.4]}>
+        <mesh ref={phoneRef} userData={DYN} position={[0, 0.672, -0.05]} rotation={[-Math.PI / 2, 0, 0.4]}>
           <planeGeometry args={[0.13, 0.24]} />
           <meshStandardMaterial color="#9fd8ff" emissive="#9fd8ff" emissiveIntensity={1} />
         </mesh>
@@ -416,7 +417,7 @@ function Steam({ position, active }) {
     })
   })
   return (
-    <group ref={ref} position={position}>
+    <group ref={ref} position={position} userData={DYN}>
       {Array.from({ length: 6 }).map((_, i) => (
         <mesh key={i}>
           <sphereGeometry args={[0.08, 8, 6]} />

@@ -11,6 +11,7 @@ import Bunny from './Bunny'
 import Hamza from './Hamza'
 import ShoppingPlaces from './ShoppingPlaces'
 import Scenic from './Scenic'
+import StaticBatch from './StaticBatch'
 import { TREES, HOUSES, LAMPS } from '../../game/layout'
 
 function Signpost({ position }) {
@@ -40,8 +41,10 @@ export default function Town() {
   return (
     <group>
       <Ground />
-      <Roads />
       <Flowers count={low ? 300 : 820} />
+      {/* everything that never moves is merged into a few draw calls (animated parts are left as they are) */}
+      <StaticBatch>
+      <Roads />
       <EdgeForest />
       <Trees list={TREES} />
       {HOUSES.map(([x, z, w, d, wall, roof, rot], i) => (
@@ -58,6 +61,7 @@ export default function Town() {
       <NPC id="mayor" position={[-4, 0, 15.6]} rotation={Math.PI} {...NPC_LOOKS.mayor} bubbleY={2.6} />
       <Signpost position={[-16.6, 0, 15.6]} />
       {[[-12, 16.5], [12, 16.6], [-30, 16.5], [16, -1], [-16.5, -30]].map(([x, z], i) => <Bush key={i} position={[x, 0, z]} />)}
+      </StaticBatch>
       <Collectibles />
       <Bunny />
       <Hamza />

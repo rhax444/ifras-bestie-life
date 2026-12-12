@@ -1,6 +1,7 @@
 import { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { DYN } from './StaticBatch'
 import Character from './Character'
 import { player } from '../../game/playerState'
 import { useGame } from '../../store/useGame'
@@ -41,7 +42,7 @@ export default function NPC({ id, position, rotation = 0, look, extras, scale = 
   })
 
   return (
-    <group position={position}>
+    <group position={position} userData={DYN}>
       <group ref={group} rotation={[0, rotation, 0]} scale={scale}>
         <Character look={fullLook} anim={anim} extras={extras} />
       </group>

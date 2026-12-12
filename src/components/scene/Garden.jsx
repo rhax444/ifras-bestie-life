@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import { Mat, Glow } from './Props'
+import StaticBatch, { DYN } from './StaticBatch'
 import { Butterflies } from './Environment'
 import { InteractMarker } from './Collectibles'
 import { useGame } from '../../store/useGame'
@@ -340,7 +341,7 @@ function WishOrb({ index, position }) {
   })
   const glow = written || sent ? 1.6 : 0.9
   return (
-    <group position={[position.x, 0, position.z]}>
+    <group position={[position.x, 0, position.z]} userData={DYN}>
       {/* pedestal */}
       <mesh castShadow receiveShadow position={[0, 0.45, 0]}><cylinderGeometry args={[0.32, 0.42, 0.9, 16]} /><Mat color="#fffaf3" /></mesh>
       <mesh position={[0, 0.92, 0]}><cylinderGeometry args={[0.42, 0.36, 0.1, 16]} /><Mat color="#ffe7a0" metal={0.4} rough={0.4} /></mesh>
@@ -446,13 +447,16 @@ export default function Garden() {
   const low = quality === 'low'
   return (
     <group>
-      <Lawn />
-      <Hedge />
       <GlowFlowers count={low ? 80 : 170} />
-      <WishingTree />
-      <WishingPond />
-      {WISH_SPOTS.map((p, i) => <WishOrb key={i} index={i} position={p} />)}
-      <Arch />
+      {/* everything that never moves is merged into a few draw calls (animated parts are left as they are) */}
+      <StaticBatch>
+        <Lawn />
+        <Hedge />
+        <WishingTree />
+        <WishingPond />
+        {WISH_SPOTS.map((p, i) => <WishOrb key={i} index={i} position={p} />)}
+        <Arch />
+      </StaticBatch>
       <FloatingStars count={low ? 20 : 44} />
       <SkyStars />
       <Butterflies count={low ? 6 : 12} spread={9} />

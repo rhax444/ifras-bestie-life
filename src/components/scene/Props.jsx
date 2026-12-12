@@ -1,4 +1,4 @@
-import { useMemo, useRef, useEffect } from 'react'
+import { useMemo, useRef, useEffect, useLayoutEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
@@ -74,70 +74,86 @@ export function Sign({ position, rotation = [0, 0, 0], text, sub, width = 2.2, h
 }
 
 // ---------- Trees ----------
-function TreeModel({ type, color }) {
-  const trunk = (
-    <mesh castShadow position={[0, 0.8, 0]}>
-      <cylinderGeometry args={[0.16, 0.24, 1.6, 7]} />
-      <Mat color="#a7795a" flat />
-    </mesh>
-  )
-  if (type === 'pine')
-    return (
-      <>
-        {trunk}
-        <group name="foliage">
-          {[0, 1, 2].map((i) => (
-            <mesh key={i} castShadow position={[0, 1.6 + i * 0.85, 0]}>
-              <coneGeometry args={[1.4 - i * 0.35, 1.5, 7]} />
-              <Mat color={color} flat rough={0.9} />
-            </mesh>
-          ))}
-        </group>
-      </>
-    )
-  return (
-    <>
-      {trunk}
-      <group name="foliage">
-        <mesh castShadow position={[0, 2.4, 0]}>
-          <icosahedronGeometry args={[1.25, 1]} />
-          <Mat color={color} flat rough={0.9} />
-        </mesh>
-        <mesh castShadow position={[0.7, 2.0, 0.3]}>
-          <icosahedronGeometry args={[0.8, 1]} />
-          <Mat color={color} flat rough={0.9} />
-        </mesh>
-        <mesh castShadow position={[-0.6, 2.1, -0.35]}>
-          <icosahedronGeometry args={[0.85, 1]} />
-          <Mat color={color} flat rough={0.9} />
-        </mesh>
-        {type === 'cherry' &&
-          [[0.5, 3.1, 0.6], [-0.7, 2.7, 0.6], [0.2, 2.2, 1.1], [0.9, 2.6, -0.4]].map((p, i) => (
-            <mesh key={i} position={p}>
-              <sphereGeometry args={[0.12, 6, 5]} />
-              <Mat color="#ffffff" />
-            </mesh>
-          ))}
-      </group>
-    </>
-  )
+// Trees are drawn instanced: one draw call per tree part for every tree in the list, instead of one per
+// mesh. Same models, colours, random rotations and gentle sway as the old per-mesh trees: a trunk, then
+// three cones (pine) or three low-poly blobs, plus white blossoms on cherry trees.
+const TREE_PARTS = {
+  trunk: { geo: () => new THREE.CylinderGeometry(0.16, 0.24, 1.6, 7), color: '#a7795a', flat: true, rough: 0.8, shadow: true },
+  cone0: { geo: () => new THREE.ConeGeometry(1.4, 1.5, 7), flat: true, rough: 0.9, shadow: true },
+  cone1: { geo: () => new THREE.ConeGeometry(1.05, 1.5, 7), flat: true, rough: 0.9, shadow: true },
+  cone2: { geo: () => new THREE.ConeGeometry(0.7, 1.5, 7), flat: true, rough: 0.9, shadow: true },
+  ico0: { geo: () => new THREE.IcosahedronGeometry(1.25, 1), flat: true, rough: 0.9, shadow: true },
+  ico1: { geo: () => new THREE.IcosahedronGeometry(0.8, 1), flat: true, rough: 0.9, shadow: true },
+  ico2: { geo: () => new THREE.IcosahedronGeometry(0.85, 1), flat: true, rough: 0.9, shadow: true },
+  blossom: { geo: () => new THREE.SphereGeometry(0.12, 6, 5), color: '#ffffff', flat: false, rough: 0.8, shadow: false },
+}
+// [part, local position, uses the tree's own colour]
+function treeLayout(type) {
+  const parts = [['trunk', [0, 0.8, 0], false]]
+  if (type === 'pine') [0, 1, 2].forEach((i) => parts.push([`cone${i}`, [0, 1.6 + i * 0.85, 0], true]))
+  else {
+    parts.push(['ico0', [0, 2.4, 0], true], ['ico1', [0.7, 2.0, 0.3], true], ['ico2', [-0.6, 2.1, -0.35], true])
+    if (type === 'cherry') [[0.5, 3.1, 0.6], [-0.7, 2.7, 0.6], [0.2, 2.2, 1.1], [0.9, 2.6, -0.4]].forEach((p) => parts.push(['blossom', p, false]))
+  }
+  return parts
 }
 
 export function Trees({ list }) {
-  const refs = useRef([])
+  const refs = useRef({})
+  const { byPart, trees } = useMemo(() => {
+    const byPart = {}
+    const trees = list.map(([x, z, type, color, s = 1], i) => {
+      const items = treeLayout(type).map(([part, pos, tinted]) => {
+        if (!byPart[part]) byPart[part] = []
+        const slot = { index: byPart[part].length, local: new THREE.Matrix4().makeTranslation(pos[0], pos[1], pos[2]), color: tinted ? color : null }
+        byPart[part].push(slot)
+        return [part, slot]
+      })
+      return { x, z, s, ry: i * 1.3, i, items }
+    })
+    return { byPart, trees }
+  }, [list])
+  const geos = useMemo(() => Object.fromEntries(Object.keys(byPart).map((k) => [k, TREE_PARTS[k].geo()])), [byPart])
+  useEffect(() => () => Object.values(geos).forEach((g) => g.dispose()), [geos])
+
+  // per-instance colours (the tree's colour on foliage, the part's own colour on trunks and blossoms)
+  useLayoutEffect(() => {
+    const c = new THREE.Color()
+    for (const [part, slots] of Object.entries(byPart)) {
+      const mesh = refs.current[part]
+      if (!mesh) continue
+      slots.forEach((sl) => mesh.setColorAt(sl.index, c.set(sl.color || TREE_PARTS[part].color)))
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    }
+  }, [byPart])
+
+  const m = useMemo(() => ({ g: new THREE.Matrix4(), w: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), sc: new THREE.Vector3() }), [])
+  const first = useRef(true)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    refs.current.forEach((g, i) => {
-      if (!g) return
-      g.rotation.z = Math.sin(t * 0.9 + i * 1.7) * 0.025
-      g.rotation.x = Math.cos(t * 0.7 + i) * 0.02
-    })
+    for (const tr of trees) {
+      // the same sway as before: each tree rocks a little on its own phase
+      m.e.set(Math.cos(t * 0.7 + tr.i) * 0.02, tr.ry, Math.sin(t * 0.9 + tr.i * 1.7) * 0.025)
+      m.g.compose(m.p.set(tr.x, 0, tr.z), m.q.setFromEuler(m.e), m.sc.setScalar(tr.s))
+      for (const [part, sl] of tr.items) refs.current[part]?.setMatrixAt(sl.index, m.w.multiplyMatrices(m.g, sl.local))
+    }
+    for (const part of Object.keys(byPart)) {
+      const mesh = refs.current[part]
+      if (!mesh) continue
+      mesh.instanceMatrix.needsUpdate = true
+      if (first.current) mesh.computeBoundingSphere()
+    }
+    first.current = false
   })
-  return list.map(([x, z, type, color, s = 1], i) => (
-    <group key={i} position={[x, 0, z]} scale={s} rotation={[0, i * 1.3, 0]} ref={(el) => (refs.current[i] = el)}>
-      <TreeModel type={type} color={color} />
-    </group>
-  ))
+
+  return Object.entries(byPart).map(([part, slots]) => {
+    const P = TREE_PARTS[part]
+    return (
+      <instancedMesh key={part} ref={(el) => (refs.current[part] = el)} args={[geos[part], null, slots.length]} castShadow={P.shadow}>
+        <meshStandardMaterial color="#ffffff" roughness={P.rough} metalness={0} flatShading={P.flat} />
+      </instancedMesh>
+    )
+  })
 }
 
 export function Bush({ position, color = '#a7dcb5', scale = 1, flowers = '#ffb3cf' }) {
