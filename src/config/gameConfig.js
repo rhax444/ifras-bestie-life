@@ -117,7 +117,7 @@ export const SHOPS = {
 
 // Shopping Day with Hamza (starts by talking to him at the Shopping Street sign; can be repeated)
 export const SHOPPING_DAY = {
-  name: 'Hamza Ali',
+  name: 'Hamza', // speaker name shown in dialogue
   short: 'Hamza',
   invite: [
     "Ready? I have a feeling we're going to buy things we don't need today. 😂",
