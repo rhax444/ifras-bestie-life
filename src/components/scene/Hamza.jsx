@@ -4,11 +4,12 @@ import HamzaCharacter, { ShoppingBag } from './HamzaCharacter'
 import { useTextTexture } from './Props'
 import { useGame, isBusy } from '../../store/useGame'
 import { hamza, updateHamza } from '../../game/hamzaState'
-import { ICECREAM_BENCH } from '../../game/layout'
+import { ICECREAM_BENCH, groundHeight } from '../../game/layout'
+import { ride, SEAT_Y } from '../../game/rideState'
 
 // Hamza in the town: waits by the Shopping Street sign, then follows Ifra around carrying her bags
 export default function Hamza() {
-  const root = useRef(), marker = useRef(), invite = useRef(), pile = useRef()
+  const root = useRef(), marker = useRef(), invite = useRef(), pile = useRef(), shadow = useRef()
   const eTex = useTextTexture('E', { w: 128, h: 128, size: 76, bg: '#ffffff', border: '#8f74d6', color: '#8f74d6' })
   const bubbleTex = useTextTexture('🛍️', { w: 128, h: 128, size: 70, bg: '#ffffff', border: '#f07aa8', color: '#e5739d' })
 
@@ -19,8 +20,15 @@ export default function Hamza() {
     if (s.scene !== 'town') return
     updateHamza(dt, { isUnlocked: s.unlocked, busy: isBusy(s), shopDay: s.shopDay, talking: !!s.dialog })
     if (!root.current) return
-    root.current.position.set(hamza.x, hamza.sitting ? 0.06 : 0, hamza.z)
-    root.current.rotation.y = hamza.facing
+    if (hamza.riding) {
+      // sit back on the saddle
+      root.current.position.set(hamza.x - Math.sin(hamza.facing) * 0.15, ride.hamzaBike.y + SEAT_Y, hamza.z - Math.cos(hamza.facing) * 0.15)
+      root.current.rotation.set(0, hamza.facing, ride.hamzaBike.lean)
+    } else {
+      root.current.position.set(hamza.x, hamza.sitting ? 0.06 : groundHeight(hamza.x, hamza.z) + (hamza.hopY || 0), hamza.z)
+      root.current.rotation.set(0, hamza.facing, 0)
+    }
+    shadow.current.visible = !hamza.riding
 
     // a little shopping-bag bubble while he waits to invite her
     const waiting = hamza.mode === 'waiting' && (s.shopDay === 'idle' || s.shopDay === 'done')
@@ -42,7 +50,7 @@ export default function Hamza() {
   return (
     <group>
       <group ref={root}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+        <mesh ref={shadow} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
           <circleGeometry args={[0.38, 20]} />
           <meshBasicMaterial color="#6a4b7a" transparent opacity={0.16} depthWrite={false} />
         </mesh>

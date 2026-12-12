@@ -121,29 +121,29 @@ export const SHOPPING_DAY = {
   short: 'Hamza',
   invite: [
     "Ready? I have a feeling we're going to buy things we don't need today. 😂",
-    "I'll carry the bags. That's my entire job today. Lead the way!",
+    "And I'm carrying every single bag. Today is all about you. Lead the way!",
   ],
   inviteAgain: [
-    'Round two? My arms have recovered. Mostly. 😂',
-    "Let's go. I've already accepted my fate as the official bag carrier.",
+    'Round two? Yes please! 😄',
+    "Come on, let's go! I've been looking forward to this all day.",
   ],
   startNote: 'Shopping Day! Visit the shops. Hamza carries the bags.',
-  idleLines: ['Take your time. I am a very patient bag holder.', 'Which shop next? I believe in you. My arms… less so.'],
+  idleLines: ["Go on, pick a shop! If you love something, we're buying it.", "Take your time. I could do this all day. 😄"],
   // what Hamza says as the bags pile up (index = number of bags he's carrying)
   bagLines: [
     null,
     null,
-    'I thought we were just looking...',
-    'How many more shops are left? 😂',
-    'My arms need a vacation!',
-    "If I drop one, we pretend it's a fashion statement.",
-    "That's it. I'm officially a walking shopping mall. 😂",
+    'You like it? Then get it!',
+    "Come on, let's check out another shop!",
+    "Don't worry about the bags. I've got them!",
+    "If you love it, we're buying it!",
+    "Anything else you want? We're not done yet! 😂",
   ],
-  fullLine: 'I physically cannot hold one more bag. Ice cream break? 😂',
-  suggestIceCream: 'Ice cream break? My arms are filing a complaint. 🍦',
-  needPurchase: 'Shopping first, then treats! (He says, secretly hoping you hurry.) 😂',
+  fullLine: "Six bags of happiness! Let's celebrate with ice cream. 🍦",
+  suggestIceCream: 'Ice cream whenever you want, or one more shop first. Your call! 🍦',
+  needPurchase: "Shopping first, then treats! Go on, find something you love. 😄",
   menuTitle: 'Hamza',
-  menuSub: 'Official bag carrier. Unofficial cheerleader.',
+  menuSub: 'Official bag carrier. Biggest cheerleader.',
   keepShopping: 'Keep shopping',
   iceCreamBreak: 'Ice cream break 🍦',
   maxBags: 6,
@@ -201,8 +201,8 @@ export const SHOPPING_DAY = {
     { who: 'hamza', text: 'Okay. Best decision of the whole day: ice cream. 🍦' },
     { who: 'ifra', text: `${flavour} was the right call.` },
     { who: 'hamza', text: `Bold choice. Iconic. Slightly dramatic. Very you. 😂` },
-    { who: 'ifra', text: `Says the guy carrying ${n} bag${n === 1 ? '' : 's'}.` },
-    { who: 'hamza', text: `Correction: ${n} bag${n === 1 ? '' : 's'} I carried with honour. My arms will write a book about it.` },
+    { who: 'ifra', text: `Thank you for carrying all ${n} bag${n === 1 ? '' : 's'}.` },
+    { who: 'hamza', text: "Are you kidding? Seeing you this happy is the best part of my day." },
     { who: 'hamza', text: "Oh, wait. Before we go, there's one more bag. This one is for you." },
   ],
   gift: {
@@ -213,7 +213,41 @@ export const SHOPPING_DAY = {
     message: 'You deserve nice things, not just on your birthday, but every day. ❤️',
     thanks: 'Thank you, Hamza ❤️',
   },
-  goodbye: 'Same time next shopping day? My arms will be ready. Probably. 😂',
+  goodbye: 'Same time next shopping day? 😄',
+}
+
+// The bicycle ride after ice cream, and its ending at Sunset Point
+export const BIKE_RIDE = {
+  suggest: [
+    "Okay, I'm not ready for today to end yet. We're not done!",
+    'How about a bicycle ride? I got us two matching bikes. 🚲',
+    "Your bags can ride on the back of my bike. Let's go see the prettiest parts of town!",
+  ],
+  start: ['Follow the pink markers. I know all the pretty spots. 🌸', "And don't worry, I'll ride right beside you."],
+  controls: { desktop: 'WASD / arrows to steer · Shift to go faster · E to stop for a photo', touch: 'Joystick to steer · ★ to stop for a photo' },
+  // what Hamza says as they reach each stop
+  stops: {
+    lane: 'Pastel Lane! Every house here looks like a cupcake. 🧁',
+    flowers: 'The Flower Garden! Want to stop for a photo? 🌷',
+    bridge: 'Our little bridge! Ring your bell! 🛎️',
+    lake: "Look, ducks! They're judging our riding skills. 🦆",
+    hidden: 'The hidden path! Hardly anyone knows about this one. 🤫',
+  },
+  photoLine: 'Photo time! Pick a pose. 📸',
+  poses: [
+    { id: 'wave', label: 'Wave', emoji: '👋' },
+    { id: 'cheer', label: 'Cheer', emoji: '🙌' },
+    { id: 'peace', label: 'Peace', emoji: '✌️' },
+    { id: 'heart', label: 'Heart', emoji: '🫶' },
+  ],
+  remount: "Back on the bikes! There's more to see. 🚲",
+  endingArrive: 'Last stop. Sunset Point. Come, stand with me for a minute.',
+  ending: [
+    'You know, in real life, our plans keep getting cancelled for one reason or another. We always talk about doing things like this, but somehow it never happens.',
+    "So I thought... let's finally make it happen here.",
+    'At least in this little world, we got to go shopping, have ice cream and go on that bicycle ride together. ❤️',
+  ],
+  card: "Maybe one day, we'll get to do all of this for real. Until then, we have this little memory. ❤️",
 }
 
 // Town NPCs (wandering / standing characters)

@@ -3,8 +3,9 @@ import { Canvas } from '@react-three/fiber'
 import { PerformanceMonitor, AdaptiveDpr } from '@react-three/drei'
 import * as THREE from 'three'
 import { useGame } from '../../store/useGame'
-import { Sky, Lighting } from './Environment'
+import { Sky, Lighting, TownSky } from './Environment'
 import Town from './Town'
+import RideScene from './Bicycle'
 import SecretRoom from './SecretRoom'
 import Garden from './Garden'
 import Player from './Player'
@@ -39,9 +40,9 @@ export default function GameCanvas({ onReady }) {
       />
       <AdaptiveDpr pixelated={false} />
       {secret ? <fog attach="fog" args={['#3a2a4f', 14, 60]} /> : garden ? <fog attach="fog" args={['#cdb8ee', 22, 90]} /> : <fog attach="fog" args={['#fbe3ee', 95, 230]} />}
-      {secret ? <Sky top="#2b2148" mid="#4a3366" bottom="#6b4a7a" /> : garden ? <Sky top="#5b4bb0" mid="#a98ee6" bottom="#ffc4dc" /> : <Sky />}
+      {secret ? <Sky top="#2b2148" mid="#4a3366" bottom="#6b4a7a" /> : garden ? <Sky top="#5b4bb0" mid="#a98ee6" bottom="#ffc4dc" /> : <TownSky />}
       <Lighting interior={secret || garden} />
-      <Suspense fallback={null}>{secret ? <SecretRoom /> : garden ? <Garden /> : <Town />}</Suspense>
+      <Suspense fallback={null}>{secret ? <SecretRoom /> : garden ? <Garden /> : <><Town /><RideScene /></>}</Suspense>
       <Player />
       <CameraRig />
     </Canvas>

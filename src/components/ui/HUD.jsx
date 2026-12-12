@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Music, Music2, Volume2, VolumeX, Pause, Map as MapIcon, ChevronDown, CheckCircle2, Circle, Heart, KeyRound, MapPin } from 'lucide-react'
 import { useGame, getQuests } from '../../store/useGame'
 import { FRIEND_NAME, LOCATIONS, MISC } from '../../config/gameConfig'
-import { MAP_MARKERS, ROADS, SCENE_INTERACTABLES, BUNNY_INTERACT, HAMZA_INTERACT } from '../../game/layout'
+import { MAP_MARKERS, ROADS, SCENE_INTERACTABLES, BUNNY_INTERACT, HAMZA_INTERACT, RIDE_PHOTO_INTERACT, ISLAND_R, LAKE, STREAM, FLOWER_GARDEN, VIEWPOINT } from '../../game/layout'
 import { player } from '../../game/playerState'
 
 // Re-render on resize / rotation so phone layouts adapt immediately
@@ -61,7 +61,7 @@ function QuestTracker() {
   )
 }
 
-const WORLD = 84
+const WORLD = ISLAND_R * 2 + 4
 function Minimap({ size = 150 }) {
   const MAP = size
   const mx = (x) => ((x + WORLD / 2) / WORLD) * MAP
@@ -82,11 +82,15 @@ function Minimap({ size = 150 }) {
       <svg width={MAP} height={MAP}>
         <circle cx={MAP / 2} cy={MAP / 2} r={MAP / 2} fill="#cfeec0" />
         {ROADS.map((r, i) => (
-          <rect key={i} x={mx(r.x - r.w / 2)} y={mx(r.z - r.d / 2)} width={(r.w / WORLD) * MAP} height={(r.d / WORLD) * MAP} fill={r.kind === 'path' ? '#f3dcc1' : '#fff4e6'} rx={1} />
+          <rect key={i} x={mx(r.x - r.w / 2)} y={mx(r.z - r.d / 2)} width={(r.w / WORLD) * MAP} height={(r.d / WORLD) * MAP} fill={r.kind === 'path' ? '#f3dcc1' : r.kind === 'loop' ? '#ffe3ee' : '#fff4e6'} rx={1} />
         ))}
         <circle cx={mx(1)} cy={mx(-8)} r={4} fill="#9fd8ff" />
         <circle cx={mx(-6)} cy={mx(-18)} r={6.5} fill="#9fd8ff" />
         <rect x={mx(-12.5)} y={mx(-28.2)} width={(27 / WORLD) * MAP} height={(2.5 / WORLD) * MAP} fill="#9fd8ff" />
+        <rect x={mx(STREAM.x - STREAM.w / 2)} y={mx(STREAM.z1)} width={(STREAM.w / WORLD) * MAP} height={((STREAM.z2 - STREAM.z1) / WORLD) * MAP} fill="#9fd8ff" />
+        <circle cx={mx(LAKE.x)} cy={mx(LAKE.z)} r={(LAKE.r / WORLD) * MAP} fill="#9fd8ff" />
+        <circle cx={mx(FLOWER_GARDEN.x)} cy={mx(FLOWER_GARDEN.z)} r={(9 / WORLD) * MAP} fill="#ffd6e6" />
+        <rect x={mx(VIEWPOINT.x - 6)} y={mx(VIEWPOINT.z - 2.5)} width={(12 / WORLD) * MAP} height={(7.5 / WORLD) * MAP} fill="#e9c9a8" rx={1} />
         {MAP_MARKERS.map((m) => {
           const known = discovered[m.id]
           const emoji = m.id === 'secret' ? (unlocked ? '🔓' : '🔒') : LOCATIONS[m.id].emoji
@@ -112,7 +116,7 @@ function InteractPrompt() {
   const isTouch = useGame((s) => s.isTouch)
   const unlocked = useGame((s) => s.unlocked)
   const scene = useGame((s) => s.scene)
-  const it = !nearby ? null : nearby === 'bunny' ? BUNNY_INTERACT : nearby === 'hamza' ? HAMZA_INTERACT : (SCENE_INTERACTABLES[scene] || []).find((i) => i.id === nearby)
+  const it = !nearby ? null : nearby === 'bunny' ? BUNNY_INTERACT : nearby === 'hamza' ? HAMZA_INTERACT : nearby === 'ridephoto' ? RIDE_PHOTO_INTERACT : (SCENE_INTERACTABLES[scene] || []).find((i) => i.id === nearby)
   const label = it?.id === 'gate' && unlocked ? 'Open gate' : it?.label
   const show = it && !blocked
   return (

@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGame } from '../../store/useGame'
 import { player, cam } from '../../game/playerState'
+import { hamza } from '../../game/hamzaState'
 import { input } from '../../game/input'
 import { raycastBoxes } from '../../game/collision'
 import { SCENE_COLLIDERS, interiorAt } from '../../game/layout'
@@ -25,6 +26,7 @@ export default function CameraRig() {
   const enter = useRef(null)
   const curDist = useRef(cam.dist)
   const finaleT = useRef(0)
+  const endT = useRef(0)
   const lookCur = useRef(new THREE.Vector3(0, 0, 0))
   const lastScene = useRef('town')
 
@@ -100,7 +102,9 @@ export default function CameraRig() {
       else if (player.speed > 1.5) {
         const behind = player.facing + Math.PI
         const d = angleDiff(cam.yaw, behind)
-        if (Math.abs(d) < 2.2) cam.yaw += d * Math.min(1, dt * 0.9)
+        // on the bike the camera swings round behind her a bit quicker
+        if (player.riding) cam.yaw += d * Math.min(1, dt * 1.6)
+        else if (Math.abs(d) < 2.2) cam.yaw += d * Math.min(1, dt * 0.9)
       }
     }
 
@@ -110,7 +114,20 @@ export default function CameraRig() {
     // narrow touch screens show the shop as a bottom sheet: frame the player in the top half instead
     const sheet = closeup && state.size.width <= 640
     if (closeup) { yaw = cam.yaw + 0.3; pitch = 0.14; dist = sheet ? 4.8 : 3.6 }
-    tmpTarget.set(player.x, player.y * 0.6 + (closeup ? 1.0 : 1.3), player.z)
+    // bicycle ride: photo stops frame the two of them; the ending slowly drifts round them at sunset
+    const rideMode = s.scene === 'town' ? s.ride : 'none'
+    const pair = rideMode === 'photo' || rideMode === 'ending'
+    if (rideMode === 'photo') { pitch = 0.14; dist = state.size.width <= 640 ? 6.4 : 4.6 }
+    if (rideMode === 'ending' && !s.fading) {
+      endT.current += dt
+      const k = Math.min(endT.current / 34, 1)
+      const e = k * k * (3 - 2 * k)
+      yaw = cam.yaw - e * 0.6
+      pitch = 0.26 - e * 0.1
+      dist = 8 - e * 1.4
+    } else if (rideMode !== 'ending') endT.current = 0
+    if (pair) tmpTarget.set((player.x + hamza.x) / 2, player.y * 0.6 + 1.05, (player.z + hamza.z) / 2)
+    else tmpTarget.set(player.x, player.y * 0.6 + (closeup ? 1.0 : 1.3), player.z)
     // close-up: aim right of the player so she sits left of the side panel (desktop only)
     if (closeup && state.size.width > 640) tmpTarget.addScaledVector(dir.set(Math.cos(yaw), 0, -Math.sin(yaw)), 0.9)
     smoothTarget.lerp(tmpTarget, 1 - Math.exp(-dt * 10))

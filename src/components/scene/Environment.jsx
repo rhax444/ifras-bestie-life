@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import { Mat, Trees } from './Props'
-import { ROADS, isFree, rng } from '../../game/layout'
+import { ROADS, isFree, rng, ISLAND_R } from '../../game/layout'
 import { player } from '../../game/playerState'
 import { useGame } from '../../store/useGame'
 
@@ -24,23 +24,78 @@ export function Sky({ top = '#9fd0f5', mid = '#d9e8ff', bottom = '#ffdbe9' }) {
   )
 }
 
+// ---------- Sunset (the end of the bicycle ride): 0 = normal day, 1 = golden hour ----------
+export const sunsetState = { k: 0 }
+const DAY = { top: new THREE.Color('#9fd0f5'), mid: new THREE.Color('#d9e8ff'), bottom: new THREE.Color('#ffdbe9'), fog: new THREE.Color('#fbe3ee') }
+const DUSK = { top: new THREE.Color('#8a7ad6'), mid: new THREE.Color('#ffb4a8'), bottom: new THREE.Color('#ffd08f'), fog: new THREE.Color('#ffcaa6') }
+
+export function TownSky() {
+  const mat = useMemo(() => new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: { top: { value: DAY.top.clone() }, mid: { value: DAY.mid.clone() }, bottom: { value: DAY.bottom.clone() } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bottom; varying vec3 vP;
+      void main(){ float h = vP.y; vec3 c = h > 0.15 ? mix(mid, top, smoothstep(0.15, 0.7, h)) : mix(bottom, mid, smoothstep(-0.2, 0.15, h)); gl_FragColor = vec4(c,1.0); }`,
+  }), [])
+  const sunDisc = useRef(), glow = useRef()
+  useFrame(({ scene }, dt) => {
+    const want = useGame.getState().sunset ? 1 : 0
+    const prev = sunsetState.k
+    sunsetState.k += (want - sunsetState.k) * Math.min(1, dt * 0.45)
+    if (Math.abs(sunsetState.k - want) < 0.002) sunsetState.k = want
+    const k = sunsetState.k
+    if (k !== prev || !mat.userData.init) {
+      mat.userData.init = true
+      mat.uniforms.top.value.copy(DAY.top).lerp(DUSK.top, k)
+      mat.uniforms.mid.value.copy(DAY.mid).lerp(DUSK.mid, k)
+      mat.uniforms.bottom.value.copy(DAY.bottom).lerp(DUSK.bottom, k)
+      if (scene.fog) scene.fog.color.copy(DAY.fog).lerp(DUSK.fog, k)
+    }
+    if (sunDisc.current) { sunDisc.current.visible = k > 0.01; sunDisc.current.material.opacity = k; glow.current.material.opacity = k * 0.35 }
+  })
+  return (
+    <group>
+      <mesh material={mat} renderOrder={-1}>
+        <sphereGeometry args={[400, 32, 16]} />
+      </mesh>
+      {/* the setting sun, low over the edge of the island beyond Sunset Point */}
+      <mesh ref={sunDisc} position={[0, 26, 360]} rotation={[0, Math.PI, 0]} visible={false} renderOrder={-1}>
+        <circleGeometry args={[26, 48]} />
+        <meshBasicMaterial color="#ffd98f" transparent opacity={0} fog={false} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh ref={glow} position={[0, 26, 362]} rotation={[0, Math.PI, 0]} renderOrder={-1}>
+        <circleGeometry args={[60, 48]} />
+        <meshBasicMaterial color="#ffb38a" transparent opacity={0} fog={false} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
 // ---------- Lighting (sun follows the player for crisp shadows) ----------
+const SUN_DAY = new THREE.Color('#fff1dc'), SUN_DUSK = new THREE.Color('#ffae6e')
+const HEMI_DAY = new THREE.Color('#d6ecff'), HEMI_DUSK = new THREE.Color('#ffc6b0')
 export function Lighting({ interior = false }) {
-  const sun = useRef()
+  const sun = useRef(), hemi = useRef()
   const quality = useGame((s) => s.quality)
   useFrame(() => {
     if (!sun.current) return
     const phase = useGame.getState().phase
     const cx = phase === 'intro' ? 0 : player.x, cz = phase === 'intro' ? 0 : player.z
-    sun.current.position.set(cx + 18, 32, cz - 14)
+    const k = sunsetState.k
+    // at sunset the sun sinks low, out beyond Sunset Point
+    sun.current.position.set(cx + 18 * (1 - k), 32 - 20 * k, cz - 14 + 44 * k)
     sun.current.target.position.set(cx, 0, cz)
     sun.current.target.updateMatrixWorld()
+    sun.current.color.copy(SUN_DAY).lerp(SUN_DUSK, k)
+    sun.current.intensity = 2.1 - 0.5 * k
+    if (hemi.current && !interior) { hemi.current.color.copy(HEMI_DAY).lerp(HEMI_DUSK, k); hemi.current.intensity = 1.0 - 0.15 * k }
   })
   const intro = useGame((s) => s.phase === 'intro')
   const ext = intro ? 50 : 26
   return (
     <>
-      <hemisphereLight args={[interior ? '#ffd9f0' : '#d6ecff', interior ? '#6a4b7a' : '#ffd6e4', interior ? 0.6 : 1.0]} />
+      <hemisphereLight ref={hemi} args={[interior ? '#ffd9f0' : '#d6ecff', interior ? '#6a4b7a' : '#ffd6e4', interior ? 0.6 : 1.0]} />
       <ambientLight intensity={interior ? 0.25 : 0.3} color="#fff4fb" />
       {!interior && (
         <directionalLight
@@ -80,34 +135,34 @@ export function Ground() {
     }
     const t = new THREE.CanvasTexture(c)
     t.wrapS = t.wrapT = THREE.RepeatWrapping
-    t.repeat.set(18, 18)
+    t.repeat.set(28, 28)
     t.colorSpace = THREE.SRGBColorSpace
     return t
   }, [])
   return (
     <group>
       <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[50, 64]} />
+        <circleGeometry args={[ISLAND_R, 96]} />
         <meshStandardMaterial map={grassTex} roughness={1} />
       </mesh>
       {/* island rim + soil */}
       <mesh position={[0, -0.6, 0]}>
-        <cylinderGeometry args={[50, 50, 1.2, 64, 1, true]} />
+        <cylinderGeometry args={[ISLAND_R, ISLAND_R, 1.2, 96, 1, true]} />
         <Mat color="#a7dc8e" side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, -4.6, 0]}>
-        <cylinderGeometry args={[50, 34, 6.8, 64, 1, true]} />
+        <cylinderGeometry args={[ISLAND_R, ISLAND_R * 0.68, 6.8, 96, 1, true]} />
         <Mat color="#d7a98a" flat side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, -10.5, 0]}>
-        <coneGeometry args={[34, 14, 32]} />
+        <coneGeometry args={[ISLAND_R * 0.68, 18, 40]} />
         <Mat color="#c48f74" flat />
       </mesh>
       {/* cloud skirt below the island */}
-      {Array.from({ length: 16 }).map((_, i) => {
-        const a = (i / 16) * Math.PI * 2
+      {Array.from({ length: 22 }).map((_, i) => {
+        const a = (i / 22) * Math.PI * 2
         return (
-          <mesh key={i} position={[Math.cos(a) * 46, -7 + (i % 3), Math.sin(a) * 46]} scale={[1.6, 0.8, 1.6]}>
+          <mesh key={i} position={[Math.cos(a) * (ISLAND_R - 4), -7 + (i % 3), Math.sin(a) * (ISLAND_R - 4)]} scale={[1.9, 0.8, 1.9]}>
             <sphereGeometry args={[5, 12, 10]} />
             <meshStandardMaterial color="#ffffff" roughness={1} transparent opacity={0.92} />
           </mesh>
@@ -118,7 +173,7 @@ export function Ground() {
 }
 
 export function Roads() {
-  const colors = { road: '#f6e6d2', street: '#fbe3ec', path: '#f3dcc1' }
+  const colors = { road: '#f6e6d2', street: '#fbe3ec', path: '#f3dcc1', loop: '#f8e2ea' }
   return (
     <group>
       {ROADS.map((r, i) => (
@@ -127,7 +182,7 @@ export function Roads() {
             <planeGeometry args={[r.w, r.d]} />
             <Mat color={colors[r.kind]} rough={0.95} />
           </mesh>
-          {r.kind === 'road' && (
+          {(r.kind === 'road' || r.kind === 'loop') && (
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[r.x, 0.03, r.z]}>
               <planeGeometry args={r.w > r.d ? [r.w - 1, 0.12] : [0.12, r.d - 1]} />
               <meshBasicMaterial color="#ffffff" transparent opacity={0.7} />
@@ -156,17 +211,17 @@ export function Flowers({ count = 420 }) {
     let guard = 0
     while (flowers.length < count && guard++ < 20000) {
       // cluster flowers in patches
-      const cx = (r() * 2 - 1) * 40, cz = (r() * 2 - 1) * 40
+      const cx = (r() * 2 - 1) * 70, cz = (r() * 2 - 1) * 70
       const n = 3 + Math.floor(r() * 6)
       for (let k = 0; k < n; k++) {
         const x = cx + (r() - 0.5) * 2.6, z = cz + (r() - 0.5) * 2.6
-        if (Math.hypot(x, z) < 47 && isFree(x, z, 0.5)) flowers.push([x, z, FLOWER_COLORS[Math.floor(r() * FLOWER_COLORS.length)], 0.7 + r() * 0.6])
+        if (Math.hypot(x, z) < ISLAND_R - 5 && isFree(x, z, 0.5)) flowers.push([x, z, FLOWER_COLORS[Math.floor(r() * FLOWER_COLORS.length)], 0.7 + r() * 0.6])
       }
     }
     guard = 0
     while (grass.length < count * 1.3 && guard++ < 20000) {
-      const x = (r() * 2 - 1) * 47, z = (r() * 2 - 1) * 47
-      if (Math.hypot(x, z) < 48 && isFree(x, z, 0.3)) grass.push([x, z, 0.6 + r() * 0.7, r() * Math.PI])
+      const x = (r() * 2 - 1) * (ISLAND_R - 3), z = (r() * 2 - 1) * (ISLAND_R - 3)
+      if (Math.hypot(x, z) < ISLAND_R - 3 && isFree(x, z, 0.3)) grass.push([x, z, 0.6 + r() * 0.7, r() * Math.PI])
     }
     return { flowers, grass }
   }, [count])
@@ -213,11 +268,13 @@ export function EdgeForest() {
     const r = rng(99)
     const out = []
     const types = [['round', '#9be3c4'], ['pine', '#86cfa6'], ['cherry', '#f6b5cf'], ['lav', '#d3c2f5'], ['round', '#b8e6c9'], ['pine', '#8fd1ab']]
-    for (let i = 0; i < 70; i++) {
-      const a = (i / 70) * Math.PI * 2 + r() * 0.05
-      const rad = 41.5 + r() * 6
+    for (let i = 0; i < 110; i++) {
+      const a = (i / 110) * Math.PI * 2 + r() * 0.03
+      const rad = ISLAND_R - 4.2 + r() * 3
       const [t, c] = types[Math.floor(r() * types.length)]
-      out.push([Math.cos(a) * rad, Math.sin(a) * rad, t, c, 0.9 + r() * 0.6])
+      const x = Math.cos(a) * rad, z = Math.sin(a) * rad
+      if (z > 0 && Math.abs(x) < 15) continue // keep the sunset view open
+      out.push([x, z, t, c, 0.9 + r() * 0.6])
     }
     return out
   }, [])

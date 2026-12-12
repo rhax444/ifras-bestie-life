@@ -153,7 +153,8 @@ export default function HamzaCharacter({ anim }) {
     const t = state.clock.elapsedTime
     const a = anim
     const spd = a.speed || 0
-    const moving = spd > 0.2 && !a.sitting
+    const riding = !!a.riding
+    const moving = spd > 0.2 && !a.sitting && !riding
     const mood = a.mood || 0
     if (moving) a.walkPhase = (a.walkPhase || 0) + dt * (4 + spd * 1.5)
     const ph = a.walkPhase || 0
@@ -174,6 +175,8 @@ export default function HamzaCharacter({ anim }) {
     if (act === 'cheer') { alz = 2.5 + Math.sin(t * 16) * 0.2; arz = -2.5 - Math.sin(t * 16) * 0.2; alx = arx = 0 }
     if (act === 'wave') { arz = -2.5; arx = Math.sin(t * 14) * 0.3 }
     if (act === 'laugh') { alx = arx = -0.6; alz = 0.5; arz = -0.5 }
+    // proudly lifts the bags: "I've got them!"
+    if (act === 'hoist') { const k = Math.sin((1 - a.actionT / 1.2) * Math.PI); alz = 0.35 + k * 0.9; arz = -0.35 - k * 0.9; alx = arx = -0.2 }
     if (a.giving) { arx = -1.35; arz = -0.15 }
     if (a.iceCream) {
       // right hand holds the cone, raised to take a bite now and then
@@ -185,15 +188,24 @@ export default function HamzaCharacter({ anim }) {
       if (!a.iceCream) { arx = -0.5; arz = -0.15 }
       alx = -0.5; alz = 0.15
     }
-    lerp(legL, 'x', lx); lerp(legR, 'x', rx)
+    if (act === 'peace') { arx = -2.5; arz = -0.55; alz = 0.2 }
+    if (act === 'heart') { alz = 2.25; arz = -2.25; alx = arx = -0.55 }
+    let legK = 10
+    if (riding) {
+      const p = a.pedal || 0
+      if (spd > 0.3) { lx = -1.1 + Math.sin(p) * 0.5; rx = -1.1 - Math.sin(p) * 0.5; legK = 30 } else { lx = -1.3; rx = -0.25 }
+      alx = arx = -1.2; alz = 0.3; arz = -0.3
+      if (act === 'cheer' || act === 'wave') { alz = 0.3; arz = -2.4; arx = Math.sin(t * 14) * 0.3 }
+    }
+    lerp(legL, 'x', lx, legK); lerp(legR, 'x', rx, legK)
     lerp(armL, 'x', alx); lerp(armR, 'x', arx)
     lerp(armL, 'z', alz); lerp(armR, 'z', arz)
 
     // --- body: bob, and the comedy of too many bags ---
     if (root.current) {
       const bob = moving ? Math.abs(Math.sin(ph)) * 0.06 : 0
-      const hop = act === 'cheer' ? Math.abs(Math.sin(t * 9)) * 0.1 : 0
-      root.current.position.y = bob + hop
+      const hop = act === 'cheer' || act === 'hoist' ? Math.abs(Math.sin(t * 9)) * 0.1 : 0
+      root.current.position.y = riding ? 0 : bob + hop
       let rz = moving ? Math.sin(ph) * (0.04 + (mood >= 2 ? 0.05 : 0)) : 0
       if (mood >= 4 && !a.sitting) rz += Math.sin(t * 3.1) * 0.06 // permanently slightly off balance
       if (act === 'wobble') {
@@ -202,7 +214,7 @@ export default function HamzaCharacter({ anim }) {
         rz = Math.sin(k * Math.PI * 3) * 0.32 * (1 - k)
       }
       root.current.rotation.z = THREE.MathUtils.lerp(root.current.rotation.z, rz, Math.min(1, dt * 12))
-      const lean = a.sitting ? 0 : (moving ? Math.min(spd / 30, 0.18) : 0) + (mood >= 3 ? 0.1 : 0)
+      const lean = a.sitting ? 0 : riding ? 0.16 : (moving ? Math.min(spd / 30, 0.18) : 0) + (mood >= 3 ? 0.1 : 0)
       root.current.rotation.x = THREE.MathUtils.lerp(root.current.rotation.x, lean, dt * 6)
     }
     if (torso.current) torso.current.scale.y = 1 + Math.sin(t * (mood >= 3 ? 4 : 2.2)) * (mood >= 3 ? 0.025 : 0.015)
@@ -214,7 +226,7 @@ export default function HamzaCharacter({ anim }) {
 
     // --- face: smile / laugh / tired ---
     const tired = mood >= 3 && !a.sitting && !act
-    const laughing = act === 'laugh' || act === 'cheer' || act === 'wobble'
+    const laughing = act === 'laugh' || act === 'cheer' || act === 'wobble' || act === 'hoist' || act === 'heart' || act === 'peace'
     if (mouthSmile.current) mouthSmile.current.visible = !tired && !laughing
     if (mouthOpen.current) mouthOpen.current.visible = laughing
     if (mouthFlat.current) mouthFlat.current.visible = tired
@@ -240,7 +252,7 @@ export default function HamzaCharacter({ anim }) {
     const place = (group, n, side) => {
       if (!group) return
       group.children.forEach((g, i) => {
-        g.visible = i < n && !a.sitting && !a.giving
+        g.visible = i < n && !a.sitting && !a.giving && !riding && a.mode !== 'posing'
         const swing = Math.sin(ph * 1 + i * 0.9) * (moving ? 0.18 : 0.03) + (act === 'wobble' ? Math.sin(t * 12 + i) * 0.25 : 0)
         g.position.set(side * (0.02 + i * 0.05), 0, (i - (n - 1) / 2) * 0.16)
         g.rotation.set(swing, 0, side * (0.05 + i * 0.06))

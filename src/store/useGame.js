@@ -1,14 +1,15 @@
 import { create } from 'zustand'
 import {
   FRIEND_NAME, BEDROOM_LINES, CAFE, HEARTS, KEYS, SHOPS, NPCS, EASTER_EGGS, SECRET_HOUSE,
-  ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS, BUNNY, SHOPPING_DAY,
+  ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS, BUNNY, SHOPPING_DAY, BIKE_RIDE,
 } from '../config/gameConfig'
+import { ride, resetRide, startMount, dismount, remount, parkAt, stopAt } from '../game/rideState'
 import { hamza, resetHamza, hamzaAction, placeHamza } from '../game/hamzaState'
 import { resetBunny, bunnyAction, bunnySit, bunny } from '../game/bunnyState'
 import { audio } from '../audio/sound'
 import { resetPlayer, playAction, player, cam } from '../game/playerState'
-import { SECRET_SPAWN, SPAWN, GARDEN_SPAWN, COLLIDERS_TOWN, COLLIDERS_SECRET, BENCH_SEATS } from '../game/layout'
-import { raycastBoxes } from '../game/collision'
+import { SECRET_SPAWN, SPAWN, GARDEN_SPAWN, COLLIDERS_TOWN, COLLIDERS_SECRET, BENCH_SEATS, RIDE_STOPS, VIEWPOINT, HAMZA_SPOT } from '../game/layout'
+import { raycastBoxes, resolveCollisions } from '../game/collision'
 import { clearInput } from '../game/input'
 
 let noteId = 0
@@ -55,6 +56,15 @@ const initial = () => ({
   iceEaten: 0, // 0-1, how much of her scoop is gone
   giftOpened: false,
   giftReady: false,
+  // the bicycle ride
+  ride: 'none', // none | mounting | riding | photo | ending
+  rideNext: 0, // index of the next stop
+  pose: null, // the pose they're doing for a photo
+  photo: null, // { url, stop } the last photo taken
+  photoRequest: 0, // bumped to ask the canvas for a snapshot
+  sunset: false,
+  endingCard: false,
+  rideDone: false,
   // wishing garden
   gardenIntro: false,
   letterSeen: false,
@@ -98,7 +108,7 @@ export const useGame = create((set, get) => ({
     const s = get()
     if (s.phase !== 'playing' && s.phase !== 'finale') return
     if (s.panel) return set({ panel: null })
-    if (s.dialog) return s.shopDay === 'eating' ? get().closeDialog() : set({ dialog: null })
+    if (s.dialog) return s.shopDay === 'eating' || s.ride === 'ending' ? get().closeDialog() : set({ dialog: null })
     audio.play('click')
     clearInput()
     set({ paused: !s.paused })
@@ -108,6 +118,8 @@ export const useGame = create((set, get) => ({
     resetPlayer(SPAWN)
     resetBunny()
     resetHamza()
+    resetRide()
+    cam.dist = 7.5
     player.sitting = false
     clearInput()
     audio.resetMusic()
@@ -426,8 +438,8 @@ export const useGame = create((set, get) => ({
     if (s.purchases.some((p) => p.item === itemId)) return
     if (hamza.bags.length >= H.maxBags) {
       set({ panel: null })
-      hamzaAction('wobble', 1.6)
-      get().say(H.name, H.fullLine, '😵')
+      hamzaAction('hoist', 1.2)
+      get().say(H.name, H.fullLine, '😄')
       return
     }
     const item = H.shops[shopId].items.find((i) => i.id === itemId)
@@ -437,15 +449,15 @@ export const useGame = create((set, get) => ({
     playAction('cheer', 1.2)
     set({ panel: null, purchases: [...s.purchases, { shop: shopId, item: itemId }] })
     get().notify(`${item.name}!`, `Paid with ${item.price}. Hamza now carries ${n} bags.`, item.emoji)
-    // Hamza's arms react to the growing pile
-    hamzaAction(n >= 5 ? 'wobble' : n >= 3 ? 'adjust' : 'laugh', n >= 5 ? 1.6 : 1.1)
+    // Hamza proudly shows off the growing pile
+    hamzaAction(n % 2 ? 'hoist' : 'cheer', 1.2)
     const lines = []
     if (H.bagLines[n]) lines.push(H.bagLines[n])
     if (n >= H.maxBags) lines.push(H.fullLine)
     else if (n >= 4) lines.push(`${H.suggestIceCream} Talk to me whenever you're ready.`)
-    if (lines.length) setTimeout(() => { if (!get().dialog && get().shopDay === 'shopping') get().say(H.name, lines, n >= 4 ? '😵' : '😅') }, 650)
+    if (lines.length) setTimeout(() => { if (!get().dialog && get().shopDay === 'shopping') get().say(H.name, lines, '😄') }, 650)
   },
-  keepShopping: () => { audio.play('click'); hamzaAction('adjust', 1.1); set({ panel: null }) },
+  keepShopping: () => { audio.play('click'); hamzaAction('cheer', 1.1); set({ panel: null }) },
   iceCreamBreak: () => {
     audio.play('pop')
     set({ panel: null, shopDay: 'icecream' })
@@ -514,15 +526,141 @@ export const useGame = create((set, get) => ({
   },
   finishShopDay: () => {
     audio.play('click')
-    Object.assign(hamza, { giving: false })
-    hamzaAction('wave', 1.4)
+    Object.assign(hamza, { giving: false, mode: 'posing' })
+    hamzaAction('cheer', 1.4)
     // stand up from the bench
     player.sitting = false
     player.x = BENCH_SEATS.ifra.x; player.z = 1.25; player.facing = Math.PI
     playAction('cheer', 1.4)
     set((st) => ({ shopDay: 'done', shopRounds: st.shopRounds + 1, flavour: null, iceEaten: 0 }))
-    // he says goodbye first, then strolls back to his spot by the street sign
-    get().say(SHOPPING_DAY.name, SHOPPING_DAY.goodbye, '😄', () => { if (hamza.mode === 'giving') hamza.mode = 'returning' })
+    // the day isn't over yet: he suggests a bicycle ride
+    get().say(SHOPPING_DAY.name, BIKE_RIDE.suggest, '🚲', () => setTimeout(() => get().startRide(), 200))
+  },
+
+  // ---------- the bicycle ride ----------
+  startRide: () => {
+    audio.play('pop')
+    setTimeout(() => audio.play('ding', { volume: 0.5 }), 350)
+    resetRide()
+    startMount(true)
+    cam.dist = 9
+    set({ ride: 'mounting', rideNext: 0, pose: null, photo: null, sunset: false, endingCard: false })
+  },
+  // called every frame by the ride scene: mirrors the ride stage and checks the stops
+  rideTick: () => {
+    const s = get()
+    if (ride.stage !== s.ride && !(s.ride === 'ending' || s.ride === 'photo')) {
+      const first = s.ride === 'mounting' && ride.stage === 'riding' && ride.next === 0 && !s.photo
+      set({ ride: ride.stage })
+      if (first) {
+        get().say(SHOPPING_DAY.name, BIKE_RIDE.start, '🚲', () => get().notify('Bicycle ride', s.isTouch ? BIKE_RIDE.controls.touch : BIKE_RIDE.controls.desktop, '🚲'))
+      }
+    }
+    if (ride.stage !== 'riding' || s.dialog || s.paused) return
+    const st = RIDE_STOPS[ride.next]
+    if (!st || Math.hypot(player.x - st.x, player.z - st.z) > st.r) return
+    ride.reached[st.id] = true
+    ride.next += 1
+    set({ rideNext: ride.next })
+    if (st.id === 'viewpoint') return get().startEnding()
+    audio.play('discover')
+    if (st.id === 'bridge') setTimeout(() => audio.play('ding', { volume: 0.6 }), 400)
+    get().showBanner(st.name, BIKE_RIDE.stops[st.id], st.emoji)
+    hamzaAction('cheer', 1)
+  },
+  // stop wherever she is on the route (at one of the stops) and get off for a photo
+  photoStop: () => {
+    if (ride.stage !== 'riding') return
+    audio.play('click')
+    dismount()
+    // stand side by side facing the camera
+    const f = ride.ifraBike.facing + Math.PI
+    const rx = Math.cos(f), rz = -Math.sin(f)
+    // a step in front of the parked bikes, so they're not hidden behind them
+    const mx = (player.x + hamza.x) / 2 + Math.sin(f) * 1.5, mz = (player.z + hamza.z) / 2 + Math.cos(f) * 1.5
+    const spot = { x: mx, z: mz }
+    resolveCollisions(spot, 0.9, COLLIDERS_TOWN, (c) => (c === 'locked' ? !get().unlocked : true))
+    player.x = spot.x - rx * 0.55; player.z = spot.z - rz * 0.55; player.facing = f
+    placeHamza(spot.x + rx * 0.55, spot.z + rz * 0.55, f)
+    hamza.mode = 'posing'
+    cam.yaw = f
+    ride.stage = 'photo'
+    set({ ride: 'photo', panel: 'pose', pose: null })
+  },
+  strikePose: (id) => {
+    audio.play('click')
+    set({ dialog: null, pose: id })
+    playAction(id, 3.2)
+    hamzaAction(id, 3.2)
+    // a short beat for the pose to land, then the shutter
+    setTimeout(() => { if (get().pose === id) { audio.play('pop'); set((st) => ({ photoRequest: st.photoRequest + 1 })) } }, 900)
+  },
+  photoTaken: (url) => {
+    const at = stopAt(player.x, player.z)
+    audio.play('reward', { volume: 0.5 })
+    set({ photo: { url, stop: at ? at.name : 'Somewhere lovely' } })
+  },
+  closePhoto: () => { audio.play('click'); set({ photo: null, pose: null }) },
+  keepRiding: () => {
+    audio.play('click')
+    set({ panel: null, photo: null, pose: null, ride: 'mounting', dialog: null })
+    hamzaAction('cheer', 1)
+    remount()
+    get().notify(SHOPPING_DAY.name, BIKE_RIDE.remount, '🚲')
+  },
+  // the last stop: sunset, standing together at the railing
+  startEnding: () => {
+    ride.stage = 'ending'
+    set({ ride: 'ending', fading: true })
+    audio.play('whoosh')
+    audio.playFinaleMusic()
+    setTimeout(() => {
+      dismount()
+      hamza.mode = 'posing'
+      // bikes parked on the deck behind them, the two of them under the heart arch looking out at the sky
+      parkAt({ x: VIEWPOINT.x, z: VIEWPOINT.z - 0.8 }, Math.PI * 0.5, 1)
+      ride.ifraBike.x = VIEWPOINT.x - 4.6; ride.ifraBike.z = VIEWPOINT.z + 0.6; ride.ifraBike.facing = 0.15
+      ride.hamzaBike.x = VIEWPOINT.x - 3.4; ride.hamzaBike.z = VIEWPOINT.z + 0.2; ride.hamzaBike.facing = 0.25
+      player.x = VIEWPOINT.x - 0.55; player.z = VIEWPOINT.z + 3.6; player.facing = 0; player.speed = 0
+      placeHamza(VIEWPOINT.x + 0.55, VIEWPOINT.z + 3.6, 0)
+      hamza.mode = 'posing'
+      // behind them, looking past them into the sunset (and clear of the arch posts)
+      cam.yaw = Math.PI + 0.3
+      cam.pitch = 0.2
+      set({ fading: false, sunset: true })
+      // a quiet moment first, then he turns to her
+      setTimeout(() => {
+        if (get().ride !== 'ending') return
+        hamza.facing = -Math.PI / 2
+        player.facing = Math.PI / 2
+        get().say(SHOPPING_DAY.name, [BIKE_RIDE.endingArrive], '🌅', () => setTimeout(() => {
+          get().say(SHOPPING_DAY.name, BIKE_RIDE.ending, '❤️', () => {
+            hamza.facing = 0; player.facing = 0
+            setTimeout(() => { audio.play('heart', { volume: 0.6 }); set({ endingCard: true }) }, 700)
+          })
+        }, 2200))
+      }, 3800)
+    }, 900)
+  },
+  // leave the ride (from the HUD) or close the ending card
+  endRide: () => {
+    const ending = get().ride === 'ending'
+    audio.play('whoosh')
+    clearInput()
+    set({ fading: true, endingCard: false, panel: null, dialog: null })
+    setTimeout(() => {
+      if (player.riding || ride.stage === 'riding' || ride.stage === 'mounting') dismount()
+      resetRide()
+      cam.dist = 7.5
+      player.y = 0
+      // Hamza heads home to his spot by the street sign
+      placeHamza(HAMZA_SPOT.x, HAMZA_SPOT.z, HAMZA_SPOT.facing)
+      hamza.mode = 'waiting'
+      hamza.bags = []
+      if (ending) audio.resetMusic()
+      set({ ride: 'none', sunset: false, fading: false, photo: null, pose: null, rideDone: get().rideDone || ending })
+      if (ending) get().notify('A little memory', 'Saved forever in this little world ❤️', '💗')
+    }, 900)
   },
 
   // ---------- wishing garden ----------
@@ -611,4 +749,4 @@ export function getQuests(s) {
   return { list, current }
 }
 
-export const isBusy = (s) => s.paused || !!s.dialog || !!s.panel || !!s.reveal || s.fading || s.gardenIntro || s.celebrate || s.shopDay === 'eating' || s.shopDay === 'gift' || s.phase !== 'playing'
+export const isBusy = (s) => s.paused || !!s.dialog || !!s.panel || !!s.reveal || s.fading || s.gardenIntro || s.celebrate || s.shopDay === 'eating' || s.shopDay === 'gift' || s.ride === 'mounting' || s.ride === 'ending' || s.phase !== 'playing'

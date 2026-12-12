@@ -492,7 +492,8 @@ export default function Character({ look, anim, extras = {}, drinkColor = null, 
     const t = state.clock.elapsedTime
     const a = anim
     const spd = a.speed || 0
-    const moving = spd > 0.2
+    const riding = !!a.riding
+    const moving = spd > 0.2 && !riding
     if (moving) a.walkPhase = (a.walkPhase || 0) + dt * (4 + spd * 1.5)
     const ph = a.walkPhase || 0
     const amp = moving ? Math.min(spd / 4.5, 1.4) * 0.65 : 0
@@ -509,16 +510,27 @@ export default function Character({ look, anim, extras = {}, drinkColor = null, 
     // Shopping Day: sitting on the bench, ice cream in hand (takes a bite now and then)
     if (iceCream) { arx = -1.0 - Math.max(0, Math.sin(t * 1.6 + 1.5)) * 0.9; arz = -0.25 }
     if (a.sitting) { lx = rx = -1.45; alx = -0.5; alz = 0.15; if (!iceCream) { arx = -0.5; arz = -0.15 } }
-    lerp(legL, 'x', lx); lerp(legR, 'x', rx)
+    // photo poses
+    if (act === 'peace') { arx = -2.5; arz = -0.55; alz = 0.25 }
+    if (act === 'heart') { alz = 2.25; arz = -2.25; alx = arx = -0.55 }
+    // on the bicycle: hands on the handlebars, feet going round with the pedals (one foot down when stopped)
+    let legK = 12
+    if (riding) {
+      const p = a.pedal || 0
+      if (spd > 0.3) { lx = -1.1 + Math.sin(p) * 0.5; rx = -1.1 - Math.sin(p) * 0.5; legK = 30 } else { lx = -1.3; rx = -0.25 }
+      alx = arx = -1.2; alz = 0.3; arz = -0.3
+      if (act === 'cheer' || act === 'wave') { arz = -2.4; arx = Math.sin(t * 14) * 0.3 }
+    }
+    lerp(legL, 'x', lx, legK); lerp(legR, 'x', rx, legK)
     lerp(armL, 'x', alx); lerp(armR, 'x', arx)
     lerp(armL, 'z', alz); lerp(armR, 'z', arz)
 
     if (root.current) {
       const bob = moving ? Math.abs(Math.sin(ph)) * 0.07 * Math.min(amp * 1.6, 1) : 0
       const hop = act === 'cheer' ? Math.abs(Math.sin(t * 9)) * 0.12 : 0
-      root.current.position.y = bob + hop
-      root.current.rotation.z = moving ? Math.sin(ph) * 0.04 : 0
-      root.current.rotation.x = THREE.MathUtils.lerp(root.current.rotation.x, moving ? Math.min(spd / 30, 0.2) : 0, dt * 6)
+      root.current.position.y = riding ? 0 : bob + hop
+      root.current.rotation.z = moving ? Math.sin(ph) * 0.04 : riding && spd > 0.3 ? Math.sin(a.pedal || 0) * 0.03 : 0
+      root.current.rotation.x = THREE.MathUtils.lerp(root.current.rotation.x, riding ? 0.16 : moving ? Math.min(spd / 30, 0.2) : 0, dt * 6)
     }
     if (torso.current) torso.current.scale.y = 1 + Math.sin(t * 2.2) * 0.015
     if (head.current) {
@@ -533,7 +545,7 @@ export default function Character({ look, anim, extras = {}, drinkColor = null, 
       if (b.t > b.next) {
         eyes.current.scale.y = 0.1
         if (b.t > b.next + 0.12) { b.t = 0; b.next = 2 + Math.random() * 3.5 }
-      } else eyes.current.scale.y = act === 'cheer' ? 0.5 : 1
+      } else eyes.current.scale.y = act === 'cheer' || act === 'heart' ? 0.5 : 1
     }
   })
 

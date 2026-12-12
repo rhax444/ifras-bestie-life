@@ -7,8 +7,9 @@ import { input, moveVector } from '../../game/input'
 import { resolveCollisions } from '../../game/collision'
 import {
   SCENE_COLLIDERS, SCENE_INTERACTABLES,
-  HEART_SPOTS, KEY_SPOTS, BOUNDS, BUNNY_INTERACT, HAMZA_INTERACT, regionAt, groundHeight,
+  HEART_SPOTS, KEY_SPOTS, clampToIsland, BUNNY_INTERACT, HAMZA_INTERACT, RIDE_PHOTO_INTERACT, regionAt, groundHeight,
 } from '../../game/layout'
+import { ride, rideStep, stopAt, SEAT_Y } from '../../game/rideState'
 import { bunny } from '../../game/bunnyState'
 import { hamza } from '../../game/hamzaState'
 import { CAFE, SHOPPING_DAY } from '../../config/gameConfig'
@@ -56,6 +57,53 @@ export default function Player() {
       return
     }
 
+    // --- on the bicycle (or hopping on) ---
+    const biking = town && (player.riding || ride.stage === 'mounting')
+    if (biking) {
+      player.grounded = true; player.vy = 0
+      vel.x = vel.z = 0
+      if (player.riding) {
+        let mx = 0, mz = 0, thr = 0, boost = false
+        if (!busy) {
+          const mv = moveVector()
+          const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw)
+          const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw)
+          mx = fx * mv.y + rx * mv.x
+          mz = fz * mv.y + rz * mv.x
+          thr = Math.min(1, Math.hypot(mv.x, mv.y))
+          boost = !!mv.run
+        }
+        rideStep(dt, mx, mz, thr, boost, colliders, active)
+        if (group.current) {
+          // sit back on the saddle
+          group.current.position.set(player.x - Math.sin(player.facing) * 0.15, ride.ifraBike.y + SEAT_Y, player.z - Math.cos(player.facing) * 0.15)
+          group.current.rotation.set(0, player.facing, ride.ifraBike.lean)
+        }
+      } else if (group.current) {
+        player.y = groundHeight(player.x, player.z)
+        group.current.position.set(player.x, player.y + (player.hopY || 0), player.z)
+        group.current.rotation.set(0, player.facing, 0)
+      }
+      input.jumpQueued = false
+      if (player.actionT > 0) player.actionT -= dt
+      if (s.phase !== 'playing') { input.interactQueued = false; return }
+      const at = player.riding && stopAt(player.x, player.z)
+      const can = at && at.id !== 'viewpoint' && player.speed < 4
+      if (!s.paused) s.setNearby(can ? RIDE_PHOTO_INTERACT.id : null)
+      if (input.interactQueued) {
+        input.interactQueued = false
+        if (s.paused || s.panel) { /* menus open */ } else if (s.dialog) s.advanceDialog()
+        else if (!busy && can) s.photoStop()
+      }
+      if (!busy) {
+        HEART_SPOTS.forEach((h, i) => { if (!s.hearts[i] && Math.hypot(player.x - h.x, player.z - h.z) < 1.4) s.collect('heart', i) })
+        KEY_SPOTS.forEach((k, i) => { if (!s.keys[i] && Math.hypot(player.x - k.x, player.z - k.z) < 1.4) s.collect('key', i) })
+        s.setLocation(regionAt(player.x, player.z))
+      }
+      return
+    }
+    if (group.current && group.current.rotation.z !== 0) group.current.rotation.z = 0
+
     // --- movement ---
     let tx = 0, tz = 0
     if (!busy) {
@@ -72,10 +120,7 @@ export default function Player() {
     pos.x = player.x + vel.x * dt
     pos.z = player.z + vel.z * dt
     resolveCollisions(pos, RADIUS, colliders, active)
-    if (town) {
-      pos.x = Math.max(-BOUNDS, Math.min(BOUNDS, pos.x))
-      pos.z = Math.max(-BOUNDS, Math.min(BOUNDS, pos.z))
-    }
+    if (town) clampToIsland(pos)
     const evx = (pos.x - player.x) / Math.max(dt, 1e-4)
     const evz = (pos.z - player.z) / Math.max(dt, 1e-4)
     player.x = pos.x

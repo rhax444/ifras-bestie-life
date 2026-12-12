@@ -6,7 +6,7 @@ import NPC, { NPC_LOOKS } from './NPC'
 import { BENCHES } from '../../game/layout'
 import { LOCATIONS } from '../../config/gameConfig'
 
-function Water({ radius, position, color = '#8fd3f4', shape = 'circle', size }) {
+export function Water({ radius, position, color = '#8fd3f4', shape = 'circle', size }) {
   const ref = useRef()
   useFrame(({ clock }) => {
     if (ref.current) ref.current.material.emissiveIntensity = 0.18 + Math.sin(clock.elapsedTime * 1.5) * 0.06
@@ -19,7 +19,7 @@ function Water({ radius, position, color = '#8fd3f4', shape = 'circle', size }) 
   )
 }
 
-function Ripples({ position, count = 3, max = 2 }) {
+export function Ripples({ position, count = 3, max = 2 }) {
   const ref = useRef()
   useFrame(({ clock }) => {
     if (!ref.current) return
@@ -94,7 +94,7 @@ function Fountain({ position }) {
   )
 }
 
-function Duck({ position }) {
+export function Duck({ position }) {
   const ref = useRef()
   useFrame(({ clock }) => {
     if (!ref.current) return

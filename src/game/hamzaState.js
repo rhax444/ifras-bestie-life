@@ -4,7 +4,7 @@
 // is ever stuck or left far behind.
 import { player } from './playerState'
 import { bunny } from './bunnyState'
-import { COLLIDERS_TOWN, HAMZA_SPOT } from './layout'
+import { COLLIDERS_TOWN, HAMZA_SPOT, clampToIsland } from './layout'
 import { resolveCollisions } from './collision'
 
 export const hamza = {
@@ -53,8 +53,9 @@ function angleLerp(a, b, k) {
   return a + d * k
 }
 
-export function moodFor(n) {
-  return n <= 1 ? 0 : n === 2 ? 1 : n === 3 ? 2 : n === 4 ? 3 : 4
+// Hamza loves shopping with her: he stays cheerful however many bags he carries
+export function moodFor() {
+  return 0
 }
 
 function snapBehindPlayer() {
@@ -78,6 +79,7 @@ function walkToward(tx, tz, speed, dt) {
   pos.x = hamza.x + (dx / d) * step
   pos.z = hamza.z + (dz / d) * step
   resolveCollisions(pos, RADIUS, COLLIDERS_TOWN, active)
+  clampToIsland(pos)
   const moved = Math.hypot(pos.x - hamza.x, pos.z - hamza.z)
   hamza.x = pos.x; hamza.z = pos.z
   hamza.facing = angleLerp(hamza.facing, Math.atan2(dx, dz), Math.min(1, dt * 9))
@@ -92,7 +94,10 @@ export function updateHamza(dt, { isUnlocked, busy, shopDay, talking }) {
   if (hamza.mode === 'giving' && shopDay === 'done' && !talking) { hamza.giving = false; hamza.mode = 'returning' }
   if (hamza.actionT > 0) { hamza.actionT -= dt; if (hamza.actionT <= 0) hamza.action = null }
   hamza.mood = moodFor(hamza.bags.length)
+  // on the bicycle ride, the ride logic moves him
+  if (hamza.mode === 'riding') return
   hamza.speed = 0
+  if (hamza.mode === 'posing') return
   const toP = Math.hypot(player.x - hamza.x, player.z - hamza.z)
 
   if (hamza.mode === 'waiting') {
@@ -108,9 +113,7 @@ export function updateHamza(dt, { isUnlocked, busy, shopDay, talking }) {
     if (toP > 18 || hamza.stuckT > 1.6) snapBehindPlayer()
 
     if (toP > FOLLOW_DIST + 0.2) {
-      // more bags = a little slower, but he always catches up
-      const tired = 1 - hamza.bags.length * 0.05
-      const sp = Math.min(8.5, (3.4 + (toP - FOLLOW_DIST) * 2) * tired)
+      const sp = Math.min(8.5, 3.4 + (toP - FOLLOW_DIST) * 2)
       const target = trail.find((p) => Math.hypot(p.x - player.x, p.z - player.z) > FOLLOW_DIST * 0.85) || { x: player.x, z: player.z }
       walkToward(target.x, target.z, sp, dt)
     } else {
@@ -122,8 +125,7 @@ export function updateHamza(dt, { isUnlocked, busy, shopDay, talking }) {
     hamza.fidgetT -= dt
     if (hamza.fidgetT < 0 && !busy && !hamza.action) {
       hamza.fidgetT = 4 + Math.random() * 4
-      if (hamza.mood >= 4) hamzaAction('wobble', 1.6)
-      else if (hamza.mood >= 1) hamzaAction('adjust', 1.1)
+      if (hamza.bags.length >= 2) hamzaAction(Math.random() < 0.5 ? 'hoist' : 'laugh', 1.2)
     }
   }
 

@@ -42,7 +42,8 @@ function ShoeStore() {
   const front = w / 2
   const awning = '#ffb98a'
   return (
-    <group position={[x, 0, z]}>
+    // modelled with its front on +x, then turned around to face the street (-x)
+    <group position={[x, 0, z]} rotation={[0, Math.PI, 0]}>
       <mesh castShadow receiveShadow position={[0, 2, 0]}><boxGeometry args={[w, 4, d]} /><Mat color="#fff0e3" /></mesh>
       <mesh castShadow position={[0, 4.2, 0]}><boxGeometry args={[w + 0.4, 0.4, d + 0.4]} /><Mat color="#fff6e9" /></mesh>
       {/* giant sneaker on the roof */}
@@ -134,7 +135,7 @@ export default function ShoppingPlaces() {
     <group>
       <ShoeStore />
       <IceCreamKiosk />
-      <NPC id="shoes" position={[SHOE_KEEPER.x, 0, SHOE_KEEPER.z]} rotation={Math.PI / 2} {...NPC_LOOKS.shoes} />
+      <NPC id="shoes" position={[SHOE_KEEPER.x, 0, SHOE_KEEPER.z]} rotation={-Math.PI / 2} {...NPC_LOOKS.shoes} />
       <NPC id="icecream" position={[ICE_KEEPER.x, 0, ICE_KEEPER.z]} rotation={Math.PI / 2} {...NPC_LOOKS.icecream} />
     </group>
   )

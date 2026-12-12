@@ -10,6 +10,7 @@ import NPC, { NPC_LOOKS } from './NPC'
 import Bunny from './Bunny'
 import Hamza from './Hamza'
 import ShoppingPlaces from './ShoppingPlaces'
+import Scenic from './Scenic'
 import { TREES, HOUSES, LAMPS } from '../../game/layout'
 
 function Signpost({ position }) {
@@ -40,7 +41,7 @@ export default function Town() {
     <group>
       <Ground />
       <Roads />
-      <Flowers count={low ? 160 : 420} />
+      <Flowers count={low ? 300 : 820} />
       <EdgeForest />
       <Trees list={TREES} />
       {HOUSES.map(([x, z, w, d, wall, roof, rot], i) => (
@@ -52,6 +53,7 @@ export default function Town() {
       <Park />
       <Shops />
       <ShoppingPlaces />
+      <Scenic />
       <SecretHouse />
       <NPC id="mayor" position={[-4, 0, 15.6]} rotation={Math.PI} {...NPC_LOOKS.mayor} bubbleY={2.6} />
       <Signpost position={[-16.6, 0, 15.6]} />

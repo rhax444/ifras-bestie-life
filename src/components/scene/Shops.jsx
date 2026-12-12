@@ -98,7 +98,7 @@ function Mannequin({ position, color }) {
   )
 }
 
-function Bunting({ from, to, y = 4.2 }) {
+export function Bunting({ from, to, y = 4.2 }) {
   const n = 14
   const ref = useRef()
   useFrame(({ clock }) => {
