@@ -16,6 +16,8 @@ export function clampToIsland(p) {
 
 // --- New scenic areas around the loop ----------------------------------------
 export const LAKE = { x: 4, z: -57.5, r: 6.6 }
+export const CREEK = { x: 1, z: -27, w: 27, d: 2.5 } // the park creek's water
+export const CREEK_BRIDGE = { x: 1, w: 2.4 } // the little wooden bridge across it
 export const STREAM = { x: 4.2, w: 2.4, z1: -51, z2: -28.6 } // joins the park creek to the lake
 export const LOOP_BRIDGE = { x: 4.2, z: -LOOP, len: 6, w: LOOP_W } // arched bridge where the loop crosses the stream
 export const FLOWER_GARDEN = { x: 57, z: -24 }
@@ -207,6 +209,9 @@ export const COLLIDERS_TOWN = [
   // Park
   circle(1, -8, 2.5, 1.2), // fountain
   circle(-6, -18, 3.8, 0.2), // pond
+  // park creek: the water either side of the little wooden bridge (x -0.2 … 2.2) can't be walked or ridden on
+  box(CREEK.x - CREEK.w / 2, CREEK_BRIDGE.x - CREEK_BRIDGE.w / 2, CREEK.z - CREEK.d / 2, CREEK.z + CREEK.d / 2, 0.2, { water: true }),
+  box(CREEK_BRIDGE.x + CREEK_BRIDGE.w / 2, CREEK.x + CREEK.w / 2, CREEK.z - CREEK.d / 2, CREEK.z + CREEK.d / 2, 0.2, { water: true }),
   ...BENCHES.map(([x, z]) => box(x - 1, x + 1, z - 0.32, z + 0.32, 0.8)),
   // Shops
   box(31, 37, -22, -16, 5), box(31, 37, -14, -8, 5), box(31, 37, -6, 0, 5),
@@ -237,7 +242,7 @@ export const COLLIDERS_TOWN = [
   ...SCENIC_BENCHES.map(([x, z, r]) => (Math.abs(Math.sin(r)) > 0.5 ? box(x - 0.32, x + 0.32, z - 1, z + 1, 0.8) : box(x - 1, x + 1, z - 0.32, z + 0.32, 0.8))),
   // --- expansion: pastel lane cottages, lake, bridge rails, flower garden, viewpoint deck ---
   ...PASTEL_COTTAGES.map(([x, z, w, d]) => box(x - d / 2, x + d / 2, z - w / 2, z + w / 2, 5)),
-  circle(LAKE.x, LAKE.z, LAKE.r - 0.4, 0.3),
+  circle(LAKE.x, LAKE.z, LAKE.r, 0.3), // the whole lake: characters and bikes stop at the water's edge
   box(LOOP_BRIDGE.x - LOOP_BRIDGE.len / 2, LOOP_BRIDGE.x + LOOP_BRIDGE.len / 2, -LOOP - LOOP_W / 2 - 0.25, -LOOP - LOOP_W / 2, 1),
   box(LOOP_BRIDGE.x - LOOP_BRIDGE.len / 2, LOOP_BRIDGE.x + LOOP_BRIDGE.len / 2, -LOOP + LOOP_W / 2, -LOOP + LOOP_W / 2 + 0.25, 1),
   // the stream itself is shallow (like the park creek); its banks are only walkable at the ends
@@ -334,7 +339,9 @@ export const INTERACTABLES_GARDEN = [
 export const HEART_SPOTS = [
   { x: 10.5, z: -14.5 }, // between hedges by the round tree
   { x: -10.4, z: -3.2 }, // behind the picnic tree
-  { x: 9, z: -27.4 }, // by the creek, near the bridge
+  // by the creek, near the bridge: on the bank, since the water itself is off limits (decor keeps
+  // using its old spot so the scattered flowers and grass stay exactly where they were)
+  { x: 9, z: -25.1, decor: { x: 9, z: -27.4 } },
 ]
 
 export const KEY_SPOTS = [
@@ -375,6 +382,7 @@ export function isFree(x, z, pad = 0.6) {
   if (Math.hypot(x, z) > ISLAND_R - 4) return false
   for (const r of ROADS) if (Math.abs(x - r.x) < r.w / 2 + pad && Math.abs(z - r.z) < r.d / 2 + pad) return false
   for (const c of COLLIDERS_TOWN) {
+    if (c.water) continue // water is excluded below, exactly as before
     if (c.type === 'box' && x > c.minX - pad && x < c.maxX + pad && z > c.minZ - pad && z < c.maxZ + pad) return false
     if (c.type === 'circle' && (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + pad) ** 2) return false
   }
@@ -383,7 +391,7 @@ export function isFree(x, z, pad = 0.6) {
   if (Math.abs(x - STREAM.x) < STREAM.w / 2 + pad && z > STREAM.z1 && z < STREAM.z2) return false // stream
   if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 0.8 + pad) return false // lake
   if (Math.abs(x - VIEWPOINT.x) < 7 && z > VIEWPOINT.z - 3 && z < VIEWPOINT.z + 6) return false // viewpoint deck
-  for (const s of [...HEART_SPOTS, ...KEY_SPOTS]) if ((x - s.x) ** 2 + (z - s.z) ** 2 < 0.8) return false
+  for (const s of [...HEART_SPOTS, ...KEY_SPOTS].map((p) => p.decor || p)) if ((x - s.x) ** 2 + (z - s.z) ** 2 < 0.8) return false
   return true
 }
 
