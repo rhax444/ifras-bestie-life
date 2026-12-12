@@ -42,7 +42,8 @@ export const BUNNY_HOME = { x: -17.3, z: 18.2, facing: Math.atan2(-20 + 17.3, 21
 export const BUNNY_INTERACT = { id: 'bunny', kind: 'bunny', r: 1.7, label: 'Play with the bunny' }
 
 // --- Shopping Day: Hamza, the shoe store and the ice cream kiosk -------------
-export const HAMZA_SPOT = { x: 24.9, z: 4.2, facing: -2.3 } // by the Shopping Street sign
+export const HAMZA_SPOT = { x: 24.9, z: 4.2, facing: -2.3 } // at the Shopping Street entrance
+export const SHOP_SIGN = { x: 30.6, z: 6.8, rot: -0.75 } // across the street entrance from Hamza
 export const HAMZA_INTERACT = { id: 'hamza', kind: 'hamza', r: 2, label: 'Talk to Hamza' }
 export const RIDE_PHOTO_INTERACT = { id: 'ridephoto', kind: 'ridephoto', r: 99, label: 'Stop for a photo 📸' }
 export const SHOE_STORE = { x: 34.5, z: -30.25, w: 4.5, d: 4.5 } // at the north end of the street, front faces -x
@@ -209,6 +210,7 @@ export const COLLIDERS_TOWN = [
   ...BENCHES.map(([x, z]) => box(x - 1, x + 1, z - 0.32, z + 0.32, 0.8)),
   // Shops
   box(31, 37, -22, -16, 5), box(31, 37, -14, -8, 5), box(31, 37, -6, 0, 5),
+  circle(SHOP_SIGN.x, SHOP_SIGN.z, 0.2, 2.2), // Shopping Street sign post
   circle(23.2, -10, 1, 2.5), // flower stall (full height incl. roof)
   circle(22.6, -20.5, 0.45, 1), // barrel
   // Shoe store + ice cream kiosk (Shopping Day)

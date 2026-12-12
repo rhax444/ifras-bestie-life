@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Mat, Sign, Bush, Glow, useTextTexture } from './Props'
 import NPC, { NPC_LOOKS } from './NPC'
 import { SHOPS, LOCATIONS } from '../../config/gameConfig'
+import { SHOP_SIGN } from '../../game/layout'
 
 // Shop fronts face west (-x). Body spans x 31..37.
 function Shop({ z, id, wall, awning, trim, display }) {
@@ -168,7 +169,8 @@ export default function Shops() {
         }
       />
       {/* street decor */}
-      <Sign position={[24.2, 0, 6]} rotation={[0, -0.4, 0]} text={LOCATIONS.shops.sign} sub="wallets beware" width={2.6} height={0.9} border="#f07aa8" />
+      {/* on the east side of the street entrance, facing people arriving along the main road (clear of Hamza's spot) */}
+      <Sign position={[SHOP_SIGN.x, 0, SHOP_SIGN.z]} rotation={[0, SHOP_SIGN.rot, 0]} text={LOCATIONS.shops.sign} sub="wallets beware" width={2.2} height={0.76} border="#f07aa8" />
       {[[23.6, 30.2, -24], [23.6, 30.2, -8.5]].map(([x1, x2, z], i) => <Bunting key={i} from={[x1, z]} to={[x2, z + 0.2]} />)}
       {[[23.6, -24], [30.2, -24], [23.6, -8.5], [30.2, -8.5]].map(([x, z], i) => (
         <mesh key={i} castShadow position={[x, 2.1, z]}><cylinderGeometry args={[0.07, 0.08, 4.2, 8]} /><Mat color="#fff6e9" /></mesh>
