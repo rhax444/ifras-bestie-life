@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import { useGame } from '../../store/useGame'
-import { HEART_SPOTS, KEY_SPOTS, INTERACTABLES_TOWN, INTERACTABLES_SECRET } from '../../game/layout'
+import { HEART_SPOTS, KEY_SPOTS, SCENE_INTERACTABLES } from '../../game/layout'
 import { Glow, useTextTexture } from './Props'
 
 export function useHeartGeometry(depth = 0.25) {
@@ -158,14 +158,13 @@ export function InteractMarker() {
   const busy = useGame((s) => !!s.dialog || !!s.panel || s.phase !== 'playing')
   const ref = useRef()
   const tex = useTextTexture('E', { w: 128, h: 128, size: 76, bg: '#ffffff', border: '#8f74d6', color: '#8f74d6' })
-  const it = useMemo(() => [...INTERACTABLES_TOWN, ...INTERACTABLES_SECRET].find((i) => i.id === nearby), [nearby])
+  const it = useMemo(() => (SCENE_INTERACTABLES[scene] || []).find((i) => i.id === nearby), [nearby, scene])
   useFrame(({ clock }) => {
     if (ref.current) {
       ref.current.position.y = (it?.kind === 'gift' ? 2.4 : 2.5) + Math.sin(clock.elapsedTime * 4) * 0.1
     }
   })
   if (!it || busy) return null
-  if ((scene === 'secret') !== (it.kind === 'gift')) return null
   const pos = it.kind === 'gift' ? [0, 0, -2.5] : [it.x, 0, it.z]
   return (
     <group position={pos}>

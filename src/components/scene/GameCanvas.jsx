@@ -6,6 +6,7 @@ import { useGame } from '../../store/useGame'
 import { Sky, Lighting } from './Environment'
 import Town from './Town'
 import SecretRoom from './SecretRoom'
+import Garden from './Garden'
 import Player from './Player'
 import CameraRig from './CameraRig'
 
@@ -16,6 +17,7 @@ export default function GameCanvas({ onReady }) {
   const notify = useGame((s) => s.notify)
   const high = quality === 'high'
   const secret = scene === 'secret'
+  const garden = scene === 'garden'
 
   return (
     <Canvas
@@ -36,10 +38,10 @@ export default function GameCanvas({ onReady }) {
         }}
       />
       <AdaptiveDpr pixelated={false} />
-      {secret ? <fog attach="fog" args={['#3a2a4f', 14, 60]} /> : <fog attach="fog" args={['#fbe3ee', 95, 230]} />}
-      {secret ? <Sky top="#2b2148" mid="#4a3366" bottom="#6b4a7a" /> : <Sky />}
-      <Lighting interior={secret} />
-      <Suspense fallback={null}>{secret ? <SecretRoom /> : <Town />}</Suspense>
+      {secret ? <fog attach="fog" args={['#3a2a4f', 14, 60]} /> : garden ? <fog attach="fog" args={['#cdb8ee', 22, 90]} /> : <fog attach="fog" args={['#fbe3ee', 95, 230]} />}
+      {secret ? <Sky top="#2b2148" mid="#4a3366" bottom="#6b4a7a" /> : garden ? <Sky top="#5b4bb0" mid="#a98ee6" bottom="#ffc4dc" /> : <Sky />}
+      <Lighting interior={secret || garden} />
+      <Suspense fallback={null}>{secret ? <SecretRoom /> : garden ? <Garden /> : <Town />}</Suspense>
       <Player />
       <CameraRig />
     </Canvas>

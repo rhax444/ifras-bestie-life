@@ -5,7 +5,7 @@ import { useGame } from '../../store/useGame'
 import { player, cam } from '../../game/playerState'
 import { input } from '../../game/input'
 import { raycastBoxes } from '../../game/collision'
-import { COLLIDERS_TOWN, COLLIDERS_SECRET, interiorAt } from '../../game/layout'
+import { SCENE_COLLIDERS, interiorAt } from '../../game/layout'
 
 const tmpTarget = new THREE.Vector3()
 const smoothTarget = new THREE.Vector3(player.x, 1.3, player.z)
@@ -94,7 +94,7 @@ export default function CameraRig() {
     input.look.dx = input.look.dy = 0
 
     // interiors: swing camera to look through the open side
-    const interior = s.scene === 'secret' ? { yaw: 0 } : interiorAt(player.x, player.z)
+    const interior = s.scene === 'secret' ? { yaw: 0 } : s.scene === 'garden' ? null : interiorAt(player.x, player.z)
     if (!dragging && s.phase === 'playing') {
       if (interior) cam.yaw += angleDiff(cam.yaw, interior.yaw) * Math.min(1, dt * 2.2)
       else if (player.speed > 1.5) {
@@ -116,7 +116,7 @@ export default function CameraRig() {
     smoothTarget.lerp(tmpTarget, 1 - Math.exp(-dt * 10))
     dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
 
-    const colliders = s.scene === 'town' ? COLLIDERS_TOWN : COLLIDERS_SECRET
+    const colliders = SCENE_COLLIDERS[s.scene] || SCENE_COLLIDERS.town
     const hit = raycastBoxes(smoothTarget, dir, dist, colliders, (c) => (c === 'locked' ? !s.unlocked : true))
     const allowed = Math.max(1.2, hit < dist ? hit - 0.35 : dist)
     curDist.current = allowed < curDist.current ? allowed : THREE.MathUtils.lerp(curDist.current, allowed, 1 - Math.exp(-dt * 3))

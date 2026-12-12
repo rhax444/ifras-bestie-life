@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Music, Music2, Volume2, VolumeX, Pause, Map as MapIcon, ChevronDown, CheckCircle2, Circle, Heart, KeyRound, MapPin } from 'lucide-react'
 import { useGame, getQuests } from '../../store/useGame'
 import { FRIEND_NAME, LOCATIONS, MISC } from '../../config/gameConfig'
-import { MAP_MARKERS, ROADS, INTERACTABLES_TOWN, INTERACTABLES_SECRET } from '../../game/layout'
+import { MAP_MARKERS, ROADS, SCENE_INTERACTABLES, BUNNY_INTERACT } from '../../game/layout'
 import { player } from '../../game/playerState'
 
 // Re-render on resize / rotation so phone layouts adapt immediately
@@ -111,7 +111,8 @@ function InteractPrompt() {
   const blocked = useGame((s) => !!s.dialog || !!s.panel || !!s.reveal || s.paused || s.phase !== 'playing')
   const isTouch = useGame((s) => s.isTouch)
   const unlocked = useGame((s) => s.unlocked)
-  const it = nearby ? [...INTERACTABLES_TOWN, ...INTERACTABLES_SECRET].find((i) => i.id === nearby) : null
+  const scene = useGame((s) => s.scene)
+  const it = !nearby ? null : nearby === 'bunny' ? BUNNY_INTERACT : (SCENE_INTERACTABLES[scene] || []).find((i) => i.id === nearby)
   const label = it?.id === 'gate' && unlocked ? 'Open gate' : it?.label
   const show = it && !blocked
   return (

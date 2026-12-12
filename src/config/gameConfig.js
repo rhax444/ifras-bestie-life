@@ -42,6 +42,7 @@ export const LOCATIONS = {
   shops: { name: 'Shopping Street', sign: 'Shopping Street', emoji: '🛍️' },
   secret: { name: 'The Secret House', sign: '???', emoji: '🔒' },
   town: { name: 'Town Square', emoji: '🏡' },
+  garden: { name: 'The Wishing Garden', emoji: '🌷' },
 }
 
 // Bedroom object interactions
@@ -209,25 +210,65 @@ export const DEFAULT_LOOK = {
   bag: 'tote',
 }
 
+// Bunny companion (waits outside Ifra's front door, then follows her around town)
+export const BUNNY = {
+  meetSpeaker: 'A fluffy surprise',
+  meet: 'Oh! Looks like someone has been waiting for you! 🐰❤️',
+  menuTitle: 'Your bunny',
+  menuSub: "Apparently you're its favourite human now.",
+  pet: { label: 'Pet the bunny', emoji: '🤍', note: 'Happy hop! The bunny loves head pats.' },
+  feed: { label: 'Feed a little carrot', emoji: '🥕', note: 'Crunch, crunch… best carrot ever, apparently.' },
+  sit: { label: 'Sit with me', emoji: '🐰', note: 'The bunny snuggles up beside you.' },
+  close: 'Maybe later',
+}
+
 // Final surprise
 export const FINALE = {
   foundTitle: 'YOU FOUND THE SECRET!',
   openButton: 'OPEN YOUR GIFT',
+  envelopeLabel: `For ${FRIEND_NAME}`,
+  envelopeHint: 'Tap the envelope to open it',
   letterGreeting: `Dear ${FRIEND_NAME},`,
   letterParagraphs: [
-    'Okay, jokes aside...',
-    'I made this little world just for you.',
-    'I wanted to create something different, something that would hopefully make you smile.',
-    "You're genuinely a wonderful person, and I hope you never forget how special you are.",
-    'Never stop being your funny, dramatic, slightly crazy self.',
-    "You make ordinary moments a little more interesting, and I'm genuinely glad to have you in my life.",
-    "You deserve your own little world. So here's one.",
-    'Keep smiling, keep being yourself, and never lose that beautiful personality.',
-    "Here's to new beginnings, big dreams, endless laughter, and all the happiness you deserve. Keep making the world a little more interesting just by being you. ❤️",
+    'Happy Birthday! ❤️',
+    'I hope this new chapter of your life brings you countless reasons to smile, beautiful surprises, exciting opportunities and everything your heart has been quietly wishing for.',
+    'I hope you never stop dreaming big, never doubt your abilities and never settle for less than the happiness you deserve.',
+    "May you achieve all those things you sometimes think about but don't always say out loud. May life surprise you in the loveliest ways, and may you always find reasons to be proud of yourself.",
+    'I made this little world with the hope that, even for a few minutes, it would make you smile and remind you how much happiness one person can bring into the lives of others.',
+    "And if there's one thing I wish for you, it's that life treats you gently, your dreams find their way to you, and you always have something beautiful to look forward to.",
+    'Keep being your wonderfully unique self. Keep laughing, keep dreaming, keep being a little dramatic, and never lose that spark that makes you, you.',
+    "Happy Birthday, Ifra. Here's to you, your dreams and all the beautiful moments still waiting ahead. ❤️",
   ],
-  letterSignature: '— Hamza Ali 💕', // who the letter is from
+  letterClosing: 'With love,',
+  letterSignature: 'Hamza Ali', // who the letter is from
   theEnd: 'THE END... OR MAYBE JUST ANOTHER ADVENTURE.',
+  gardenButton: 'VISIT THE WISHING GARDEN',
   playAgain: 'PLAY AGAIN',
+}
+
+// Wishing Garden (opens from the end of the letter)
+export const WISHING_GARDEN = {
+  recipient: 'Hamza Ali', // who receives the wishes
+  title: 'The Wishing Garden',
+  intro: 'Every birthday comes with wishes. This little garden is here to listen to yours. ❤️',
+  enterButton: 'Step into the garden',
+  hint: 'Walk up to a glowing wish orb or the pond and press E to make your wishes.',
+  wishes: [
+    { title: 'Something for yourself', prompt: "What is one thing you've always wanted to experience?", emoji: '🌸', color: '#ff9cc2' },
+    { title: 'Something for your future', prompt: 'If everything went your way, what would your life look like?', emoji: '🌙', color: '#c8b6f2' },
+    { title: 'Something for your heart', prompt: "What's one thing that would make you genuinely happy right now?", emoji: '💖', color: '#ffd36b' },
+  ],
+  maxLength: 1000,
+  reviewTitle: 'Your three wishes',
+  consent: 'Your three wishes will be shared with Hamza Ali when you submit them. Only share what you\'re comfortable sharing. ❤️',
+  submitButton: 'Submit My Wishes ❤️',
+  laterButton: 'Maybe Later',
+  sending: 'Sending your wishes to the stars…',
+  success: 'Your wishes are now on their way. May this new chapter bring you closer to everything your heart hopes for. ❤️',
+  alreadySent: 'Your wishes are already on their way to the stars. ✨',
+  failed: "Your wishes couldn't be sent just now. They're still here, so you can try again in a moment.",
+  notConfigured: "The wishing well isn't connected yet, so nothing was sent. Your wishes are still here; please try again later.",
+  backToLetter: 'Back to my letter',
 }
 
 export const MISC = {

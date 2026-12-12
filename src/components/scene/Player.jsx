@@ -6,9 +6,10 @@ import { player, cam } from '../../game/playerState'
 import { input, moveVector } from '../../game/input'
 import { resolveCollisions } from '../../game/collision'
 import {
-  COLLIDERS_TOWN, COLLIDERS_SECRET, INTERACTABLES_TOWN, INTERACTABLES_SECRET,
-  HEART_SPOTS, KEY_SPOTS, BOUNDS, regionAt, groundHeight,
+  SCENE_COLLIDERS, SCENE_INTERACTABLES,
+  HEART_SPOTS, KEY_SPOTS, BOUNDS, BUNNY_INTERACT, regionAt, groundHeight,
 } from '../../game/layout'
+import { bunny } from '../../game/bunnyState'
 import { CAFE } from '../../config/gameConfig'
 import { audio } from '../../audio/sound'
 
@@ -34,7 +35,7 @@ export default function Player() {
     const s = useGame.getState()
     const busy = isBusy(s)
     const town = s.scene === 'town'
-    const colliders = town ? COLLIDERS_TOWN : COLLIDERS_SECRET
+    const colliders = SCENE_COLLIDERS[s.scene] || SCENE_COLLIDERS.town
     const active = (cond) => (cond === 'locked' ? !s.unlocked : true)
 
     // --- movement ---
@@ -100,13 +101,17 @@ export default function Player() {
     if (s.phase !== 'playing') { input.interactQueued = false; return }
 
     // --- interactables ---
-    const list = town ? INTERACTABLES_TOWN : INTERACTABLES_SECRET
+    const list = SCENE_INTERACTABLES[s.scene] || SCENE_INTERACTABLES.town
     let nearest = null, best = Infinity
     for (const it of list) {
       if (it.kind === 'door' && !s.unlocked) continue
       if (it.kind === 'gift' && s.giftStage !== 'closed') continue
       const d = Math.hypot(player.x - it.x, player.z - it.z)
       if (d < it.r && d < best) { best = d; nearest = it }
+    }
+    if (town && s.bunnyMet && bunny.mode === 'following') {
+      const d = Math.hypot(player.x - bunny.x, player.z - bunny.z)
+      if (d < BUNNY_INTERACT.r && d < best) { best = d; nearest = { ...BUNNY_INTERACT, x: bunny.x, z: bunny.z } }
     }
     if (!s.paused) s.setNearby(nearest ? nearest.id : null)
 

@@ -137,3 +137,12 @@ button { touch-action: manipulation; }
     repeating-linear-gradient(180deg, transparent 0 33px, rgba(200,182,242,0.35) 33px 34px),
     linear-gradient(180deg, #fffdf7, #fff4e4);
 }
+
+/* Wishing Garden text boxes: selectable, scrollable and typeable on every device */
+.wish-input {
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: pan-y;
+  font-family: var(--font-game);
+}
+.wish-input::placeholder { color: #c3b6dd; }

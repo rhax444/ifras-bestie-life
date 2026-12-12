@@ -1,15 +1,21 @@
 import { create } from 'zustand'
 import {
   FRIEND_NAME, BEDROOM_LINES, CAFE, HEARTS, KEYS, SHOPS, NPCS, EASTER_EGGS, SECRET_HOUSE,
-  ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS,
+  ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS, BUNNY,
 } from '../config/gameConfig'
+import { resetBunny, bunnyAction, bunnySit, bunny } from '../game/bunnyState'
 import { audio } from '../audio/sound'
 import { resetPlayer, playAction, player, cam } from '../game/playerState'
-import { SECRET_SPAWN, SPAWN, COLLIDERS_TOWN, COLLIDERS_SECRET } from '../game/layout'
+import { SECRET_SPAWN, SPAWN, GARDEN_SPAWN, COLLIDERS_TOWN, COLLIDERS_SECRET } from '../game/layout'
 import { raycastBoxes } from '../game/collision'
 import { clearInput } from '../game/input'
 
 let noteId = 0
+
+// Only a "sent" marker and its date are kept on this device: never the wishes themselves.
+const SENT_KEY = 'ifras-life:wishes-sent'
+const readSent = () => { try { return localStorage.getItem(SENT_KEY) } catch { return null } }
+const newWishId = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`)
 const SOCIAL_IDS = ['mayor', 'gardener', 'kid', 'barista', 'clothing', 'accessories', 'gifts']
 
 const initial = () => ({
@@ -38,6 +44,16 @@ const initial = () => ({
   banner: null, // { title, subtitle, emoji }
   notifications: [],
   nearby: null,
+  bunnyMet: false,
+  // wishing garden
+  gardenIntro: false,
+  letterSeen: false,
+  wishes: ['', '', ''],
+  wishStep: 0, // 0-2: writing a wish, 3: review
+  wishStatus: readSent() ? 'sent' : 'idle', // idle | sending | sent | error
+  wishError: null, // 'failed' | 'notConfigured'
+  wishId: newWishId(), // one id per set of wishes, so a retry can never send twice
+  celebrate: false,
   showMap: !(typeof window !== 'undefined' && window.innerWidth < 640),
 })
 
@@ -80,9 +96,10 @@ export const useGame = create((set, get) => ({
   restart: () => {
     audio.play('click')
     resetPlayer(SPAWN)
+    resetBunny()
     clearInput()
     audio.resetMusic()
-    set({ ...initial(), phase: 'intro' })
+    set({ ...initial(), phase: 'intro', wishStatus: readSent() ? 'sent' : 'idle' })
   },
 
   // ---------- settings ----------
@@ -246,6 +263,14 @@ export const useGame = create((set, get) => ({
       case 'gift':
         if (s.giftStage === 'closed') get().openGift()
         break
+      case 'wish':
+        get().openWishes(it.index)
+        break
+      case 'bunny':
+        audio.play('pop')
+        clearInput()
+        set({ panel: 'bunny' })
+        break
       default:
     }
   },
@@ -306,6 +331,105 @@ export const useGame = create((set, get) => ({
       get().unlockAchievement('theEnd')
     }, 4200)
   },
+
+  // ---------- bunny companion ----------
+  meetBunny: () => {
+    if (get().bunnyMet) return
+    audio.play('discover')
+    set({ bunnyMet: true })
+    get().say(BUNNY.meetSpeaker, BUNNY.meet, '🐰')
+  },
+  petBunny: () => {
+    audio.play('heart', { volume: 0.5 })
+    playAction('wave', 1.2)
+    bunnyAction('happy', 1.1)
+    set({ panel: null })
+    get().notify(BUNNY.pet.label, BUNNY.pet.note, BUNNY.pet.emoji)
+  },
+  feedBunny: () => {
+    audio.play('pop', { rate: 0.8 })
+    playAction('wave', 1.2)
+    bunny.facing = Math.atan2(player.x - bunny.x, player.z - bunny.z)
+    bunnyAction('eat', 2.6)
+    set({ panel: null })
+    get().notify(BUNNY.feed.label, BUNNY.feed.note, BUNNY.feed.emoji)
+  },
+  sitBunny: () => {
+    audio.play('click')
+    bunnySit()
+    set({ panel: null })
+    get().notify(BUNNY.sit.label, BUNNY.sit.note, BUNNY.sit.emoji)
+  },
+
+  // ---------- wishing garden ----------
+  enterGarden: () => {
+    audio.play('whoosh')
+    clearInput()
+    set({ fading: true })
+    setTimeout(() => {
+      resetPlayer(GARDEN_SPAWN)
+      set({ scene: 'garden', location: 'garden', phase: 'playing', nearby: null, dialog: null, panel: null, letterSeen: true, gardenIntro: true, celebrate: false })
+      audio.play('magic')
+      setTimeout(() => set({ fading: false }), 300)
+    }, 900)
+  },
+  closeGardenIntro: () => { audio.play('click'); clearInput(); set({ gardenIntro: false }) },
+  backToLetter: () => {
+    audio.play('whoosh')
+    clearInput()
+    set({ fading: true, panel: null })
+    setTimeout(() => {
+      resetPlayer(SECRET_SPAWN)
+      player.x = -1.7; player.z = -1.2; player.facing = Math.atan2(1.7, -1.3)
+      set({ scene: 'secret', location: 'secret', phase: 'finale', giftStage: 'letter', nearby: null, celebrate: false, gardenIntro: false })
+      setTimeout(() => set({ fading: false }), 300)
+    }, 900)
+  },
+  openWishes: (index = 0) => {
+    const s = get()
+    audio.play('pop')
+    clearInput()
+    // the pond opens the review page once all three are written, otherwise the first empty wish
+    let step = index
+    if (index > 2) step = s.wishes.every((w) => w.trim()) ? 3 : Math.max(0, s.wishes.findIndex((w) => !w.trim()))
+    set({ panel: 'wishes', wishStep: step, wishError: s.wishStatus === 'error' ? s.wishError : null })
+  },
+  setWish: (i, text) => set((s) => {
+    const wishes = [...s.wishes]
+    wishes[i] = text
+    return { wishes }
+  }),
+  setWishStep: (step) => { audio.play('click'); set({ wishStep: step }) },
+  wishLater: () => { audio.play('click'); set({ panel: null }) },
+  submitWishes: async () => {
+    const s = get()
+    // nothing leaves the device until she presses Submit, and only once
+    if (s.wishStatus === 'sending' || s.wishStatus === 'sent') return
+    const wishes = s.wishes.map((w) => w.trim())
+    if (wishes.some((w) => !w)) return
+    set({ wishStatus: 'sending', wishError: null })
+    let res = null, data = {}
+    try {
+      res = await fetch('/api/wishes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: s.wishId, wishes }),
+      })
+      data = await res.json().catch(() => ({}))
+    } catch {
+      res = null
+    }
+    if (res && (res.ok || data.error === 'duplicate')) {
+      try { localStorage.setItem(SENT_KEY, data.sentAt || new Date().toISOString()) } catch { /* private mode */ }
+      audio.play('reward')
+      playAction('cheer', 2.5)
+      // forget the text on this device once it's delivered
+      set({ wishStatus: 'sent', wishes: ['', '', ''], panel: null, celebrate: true })
+    } else {
+      set({ wishStatus: 'error', wishError: data.error === 'not_configured' ? 'notConfigured' : 'failed' })
+    }
+  },
+  closeCelebration: () => { audio.play('click'); set({ celebrate: false }) },
 }))
 
 // Derived helpers ------------------------------------------------------------
@@ -323,4 +447,4 @@ export function getQuests(s) {
   return { list, current }
 }
 
-export const isBusy = (s) => s.paused || !!s.dialog || !!s.panel || !!s.reveal || s.fading || s.phase !== 'playing'
+export const isBusy = (s) => s.paused || !!s.dialog || !!s.panel || !!s.reveal || s.fading || s.gardenIntro || s.celebrate || s.phase !== 'playing'

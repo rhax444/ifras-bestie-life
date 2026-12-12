@@ -5,6 +5,9 @@ export const BOUNDS = 38
 
 export const SPAWN = { x: -20, z: 24, facing: Math.PI, yaw: Math.PI }
 export const SECRET_SPAWN = { x: 0, z: 3, facing: Math.PI, yaw: 0 }
+// The bunny waits beside the flowers just outside Ifra's front door, looking at the door
+export const BUNNY_HOME = { x: -17.3, z: 18.2, facing: Math.atan2(-20 + 17.3, 21 - 18.2) }
+export const BUNNY_INTERACT = { id: 'bunny', kind: 'bunny', r: 1.7, label: 'Play with the bunny' }
 
 // --- Location regions (for "current location" + discovery) -------------------
 export const REGIONS = [
@@ -186,6 +189,34 @@ export const INTERACTABLES_SECRET = [
   { id: 'gift', kind: 'gift', x: 0, z: -1, r: 2.4, label: 'Open your gift' },
 ]
 
+// --- Wishing Garden (a separate little scene, reached after the letter) -----
+export const GARDEN_SPAWN = { x: 0, z: 7.5, facing: Math.PI, yaw: 0 }
+export const GARDEN_RADIUS = 12
+export const GARDEN_TREE = { x: 0, z: -4.5 }
+export const GARDEN_POND = { x: -6.2, z: 1.6, r: 2.6 }
+// The three wish orbs, in an arc in front of the wishing tree
+export const WISH_SPOTS = [
+  { x: -3.4, z: -1.4 },
+  { x: 0, z: -0.4 },
+  { x: 3.4, z: -1.4 },
+]
+
+export const COLLIDERS_GARDEN = [
+  // hedge ring that keeps her inside the garden
+  ...Array.from({ length: 40 }).map((_, i) => {
+    const a = (i / 40) * Math.PI * 2
+    return circle(Math.cos(a) * (GARDEN_RADIUS + 0.9), Math.sin(a) * (GARDEN_RADIUS + 0.9), 1.25, 1.6)
+  }),
+  circle(GARDEN_TREE.x, GARDEN_TREE.z, 1.1, 5), // wishing tree trunk
+  circle(GARDEN_POND.x, GARDEN_POND.z, GARDEN_POND.r - 0.3, 0.3), // pond
+  ...WISH_SPOTS.map((p) => circle(p.x, p.z, 0.45, 1.2)), // orb pedestals
+]
+
+export const INTERACTABLES_GARDEN = [
+  ...WISH_SPOTS.map((p, i) => ({ id: `wish${i}`, kind: 'wish', index: i, x: p.x, z: p.z, r: 1.7, label: `Wish ${i + 1}` })),
+  { id: 'wishPond', kind: 'wish', index: 3, x: GARDEN_POND.x + 2.2, z: GARDEN_POND.z + 1.4, r: 1.6, label: 'Wishing pond' },
+]
+
 // --- Collectibles ------------------------------------------------------------
 export const HEART_SPOTS = [
   { x: 10.5, z: -14.5 }, // between hedges by the round tree
@@ -239,3 +270,7 @@ export function rng(seed = 1) {
     return s / 4294967296
   }
 }
+
+// --- Per-scene lookups (town | secret | garden) ------------------------------
+export const SCENE_COLLIDERS = { town: COLLIDERS_TOWN, secret: COLLIDERS_SECRET, garden: COLLIDERS_GARDEN }
+export const SCENE_INTERACTABLES = { town: INTERACTABLES_TOWN, secret: INTERACTABLES_SECRET, garden: INTERACTABLES_GARDEN }

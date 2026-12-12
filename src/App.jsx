@@ -7,6 +7,8 @@ import { DialogBox, RevealModal } from './components/ui/Dialog'
 import { CafeMenu, ShopPanel, PauseMenu } from './components/ui/Panels'
 import MobileControls from './components/ui/MobileControls'
 import Finale from './components/ui/Finale'
+import WishingGarden from './components/ui/WishingGarden'
+import BunnyMenu from './components/ui/BunnyMenu'
 import { useGame } from './store/useGame'
 import { attachKeyboard } from './game/input'
 
@@ -16,7 +18,7 @@ export default function App() {
   const fading = useGame((s) => s.fading)
   const isTouch = useGame((s) => s.isTouch)
   const togglePause = useGame((s) => s.togglePause)
-  const modalOpen = useGame((s) => !!s.panel || !!s.reveal || s.paused || s.fading)
+  const modalOpen = useGame((s) => !!s.panel || !!s.reveal || s.paused || s.fading || s.gardenIntro || s.celebrate)
 
   useEffect(() => attachKeyboard(() => togglePause()), [togglePause])
 
@@ -30,13 +32,15 @@ export default function App() {
       if (!scroller || scroller.scrollHeight <= scroller.clientHeight) e.preventDefault()
     }
     const stop = (e) => e.preventDefault()
+    // keep the long-press menu (paste, select) inside text boxes
+    const menu = (e) => { if (!e.target.closest?.('textarea, input')) e.preventDefault() }
     document.addEventListener('touchmove', onMove, { passive: false })
     document.addEventListener('gesturestart', stop)
-    document.addEventListener('contextmenu', stop)
+    document.addEventListener('contextmenu', menu)
     return () => {
       document.removeEventListener('touchmove', onMove)
       document.removeEventListener('gesturestart', stop)
-      document.removeEventListener('contextmenu', stop)
+      document.removeEventListener('contextmenu', menu)
     }
   }, [isTouch])
 
@@ -54,6 +58,8 @@ export default function App() {
       <ShopPanel />
       <PauseMenu />
       <Finale />
+      <WishingGarden />
+      <BunnyMenu />
       {isTouch && phase === 'playing' && !modalOpen && <MobileControls />}
 
       <AnimatePresence>
