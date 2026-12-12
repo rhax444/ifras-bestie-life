@@ -59,6 +59,7 @@ function PosePanel() {
   const open = useGame((s) => s.panel === 'pose')
   const pose = useGame((s) => s.pose)
   const photo = useGame((s) => s.photo)
+  const quote = useGame((s) => s.hamzaQuote)
   const { strikePose, keepRiding } = useGame.getState()
   return (
     <AnimatePresence>
@@ -71,7 +72,7 @@ function PosePanel() {
           <div className="game-panel pointer-events-auto w-full max-w-md p-4">
             <div className="flex items-center gap-2 text-[#e5739d]">
               <Camera size={20} />
-              <h2 className="text-lg font-bold">{SHOPPING_DAY.name}: “{BIKE_RIDE.photoLine}”</h2>
+              <h2 className="text-lg font-bold">{quote ? `${SHOPPING_DAY.name}: “${quote}”` : 'Photo stop! 📸'}</h2>
             </div>
             <div className="mt-3 grid grid-cols-4 gap-2">
               {BIKE_RIDE.poses.map((p) => (

@@ -14,6 +14,17 @@ import { clearInput } from '../game/input'
 
 let noteId = 0
 
+// Hamza never says the same line (or the same idea in other words) twice in one shopping session
+const usedLines = new Set(), usedIdeas = new Set()
+export function resetHamzaLines() { usedLines.clear(); usedIdeas.clear() }
+export function hamzaLine(pool) {
+  const fresh = (SHOPPING_DAY.lines[pool] || []).filter(([idea, text]) => !usedIdeas.has(idea) && !usedLines.has(text))
+  if (!fresh.length) return null
+  const [idea, text] = fresh[Math.floor(Math.random() * fresh.length)]
+  usedIdeas.add(idea); usedLines.add(text)
+  return text
+}
+
 // Only a "sent" marker and its date are kept on this device: never the wishes themselves.
 const SENT_KEY = 'ifras-life:wishes-sent'
 const readSent = () => { try { return localStorage.getItem(SENT_KEY) } catch { return null } }
@@ -65,6 +76,7 @@ const initial = () => ({
   sunset: false,
   endingCard: false,
   rideDone: false,
+  hamzaQuote: null, // the line Hamza says on the menu / photo panel (null: nothing new to say)
   // wishing garden
   gardenIntro: false,
   letterSeen: false,
@@ -119,6 +131,7 @@ export const useGame = create((set, get) => ({
     resetBunny()
     resetHamza()
     resetRide()
+    resetHamzaLines()
     cam.dist = 7.5
     player.sitting = false
     clearInput()
@@ -405,19 +418,24 @@ export const useGame = create((set, get) => ({
       get().say(H.name, s.shopRounds ? H.inviteAgain : H.invite, '😄', () => get().startShopping())
     } else if (s.shopDay === 'shopping') {
       if (!s.purchases.length) {
-        hamzaAction('laugh', 1.2)
-        get().say(H.name, H.idleLines[Math.floor(Math.random() * H.idleLines.length)], '😄')
+        // something new to say, or just a happy laugh
+        const line = hamzaLine('explore')
+        hamzaAction(line ? 'laugh' : 'cheer', 1.2)
+        if (line) get().say(H.name, line, '😄')
       } else {
         audio.play('pop')
         clearInput()
-        set({ panel: 'hamza' })
+        set({ panel: 'hamza', hamzaQuote: hamzaLine('explore') })
       }
     } else if (s.shopDay === 'icecream') {
-      get().say(H.name, `${SHOPS.icecream.name} is right by the street sign. I can already taste it. 🍦`, '😋')
+      const line = hamzaLine('craving')
+      hamzaAction(line ? 'laugh' : 'cheer', 1.2)
+      if (line) get().say(H.name, line, '😋')
     }
   },
   startShopping: () => {
     audio.play('discover')
+    resetHamzaLines()
     hamza.bags = ['#f7a8c4']
     hamza.mode = 'following'
     hamza.iceCream = null; hamza.giving = false; hamza.sitting = false; hamza.eatK = 0
@@ -439,7 +457,8 @@ export const useGame = create((set, get) => ({
     if (hamza.bags.length >= H.maxBags) {
       set({ panel: null })
       hamzaAction('hoist', 1.2)
-      get().say(H.name, H.fullLine, '😄')
+      const line = hamzaLine('full')
+      if (line) get().say(H.name, line, '😄')
       return
     }
     const item = H.shops[shopId].items.find((i) => i.id === itemId)
@@ -450,11 +469,9 @@ export const useGame = create((set, get) => ({
     set({ panel: null, purchases: [...s.purchases, { shop: shopId, item: itemId }] })
     get().notify(`${item.name}!`, `Paid with ${item.price}. Hamza now carries ${n} bags.`, item.emoji)
     // Hamza proudly shows off the growing pile
-    hamzaAction(n % 2 ? 'hoist' : 'cheer', 1.2)
-    const lines = []
-    if (H.bagLines[n]) lines.push(H.bagLines[n])
-    if (n >= H.maxBags) lines.push(H.fullLine)
-    else if (n >= 4) lines.push(`${H.suggestIceCream} Talk to me whenever you're ready.`)
+    hamzaAction(n % 2 || n >= H.maxBags ? 'hoist' : 'cheer', 1.2)
+    // the last bag: he shows off the whole rainbow of bags, then suggests ice cream
+    const lines = (n >= H.maxBags ? [hamzaLine('showOff') || hamzaLine('bought'), hamzaLine('full')] : [hamzaLine('bought'), n >= 4 ? hamzaLine('nudge') : null]).filter(Boolean)
     if (lines.length) setTimeout(() => { if (!get().dialog && get().shopDay === 'shopping') get().say(H.name, lines, '😄') }, 650)
   },
   keepShopping: () => { audio.play('click'); hamzaAction('cheer', 1.1); set({ panel: null }) },
@@ -462,7 +479,8 @@ export const useGame = create((set, get) => ({
     audio.play('pop')
     set({ panel: null, shopDay: 'icecream' })
     hamzaAction('cheer', 1.2)
-    get().say(SHOPPING_DAY.name, `Yes! To ${SHOPS.icecream.name}, right by the street sign. 🍦`, '😋')
+    const line = hamzaLine('toKiosk')
+    if (line) get().say(SHOPPING_DAY.name, line, '😋')
     get().notify('Ice cream break!', `Meet Captain Cone at ${SHOPS.icecream.name}`, '🍦')
   },
   iceCreamCounter: () => {
@@ -472,7 +490,9 @@ export const useGame = create((set, get) => ({
     if (s.shopDay === 'icecream' || (s.shopDay === 'shopping' && s.purchases.length)) {
       get().say(`${shop.keeper} · ${shop.name}`, 'Two cones for the shopping champions? Coming right up! 🍦', '🍦', () => { audio.play('pop'); clearInput(); set({ panel: 'flavour' }) })
     } else if (s.shopDay === 'shopping') {
-      get().say(SHOPPING_DAY.name, SHOPPING_DAY.needPurchase, '😄')
+      const line = hamzaLine('needPurchase')
+      if (line) get().say(SHOPPING_DAY.name, line, '😄')
+      else { hamzaAction('cheer', 1.1); get().say(`${shop.keeper} · ${shop.name}`, shop.line, '🍦') }
     } else get().say(`${shop.keeper} · ${shop.name}`, shop.line, '🍦')
   },
   pickFlavour: (id) => {
@@ -585,7 +605,7 @@ export const useGame = create((set, get) => ({
     hamza.mode = 'posing'
     cam.yaw = f
     ride.stage = 'photo'
-    set({ ride: 'photo', panel: 'pose', pose: null })
+    set({ ride: 'photo', panel: 'pose', pose: null, hamzaQuote: hamzaLine('photo') })
   },
   strikePose: (id) => {
     audio.play('click')
@@ -606,7 +626,8 @@ export const useGame = create((set, get) => ({
     set({ panel: null, photo: null, pose: null, ride: 'mounting', dialog: null })
     hamzaAction('cheer', 1)
     remount()
-    get().notify(SHOPPING_DAY.name, BIKE_RIDE.remount, '🚲')
+    const line = hamzaLine('remount')
+    if (line) get().notify(SHOPPING_DAY.name, line, '🚲')
   },
   // the last stop: sunset, standing together at the railing
   startEnding: () => {

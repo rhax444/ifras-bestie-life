@@ -92,7 +92,7 @@ function HamzaMenu() {
   const purchases = useGame((s) => s.purchases)
   const { keepShopping, iceCreamBreak, closePanel } = useGame.getState()
   const n = purchases.length + 1
-  const line = H.bagLines[n] || H.idleLines[0]
+  const line = useGame((s) => s.hamzaQuote)
   return (
     <AnimatePresence>
       {open && (
@@ -104,7 +104,7 @@ function HamzaMenu() {
           <div className="game-panel w-full max-w-sm px-5 pb-4 pt-4 text-center">
             <div className="text-lg font-bold text-[#4a3b5c]">🛍️ {H.menuTitle} <span className="text-sm font-semibold text-[#a493c7]">· {n} bag{n === 1 ? '' : 's'}</span></div>
             <div className="text-xs font-medium text-[#8f74d6]">{H.menuSub}</div>
-            <p className="mt-2 text-sm italic text-[#6d5d80]">"{line}"</p>
+            {line && <p className="mt-2 text-sm italic text-[#6d5d80]">"{line}"</p>}
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button onClick={keepShopping} disabled={n >= H.maxBags} className="rounded-2xl border-2 border-white bg-[#f4effc] px-2 py-3 text-sm font-bold text-[#8f74d6] shadow-[0_3px_0_rgba(143,116,214,0.25)] transition hover:-translate-y-0.5 disabled:opacity-50">
                 🛍️ {H.keepShopping}

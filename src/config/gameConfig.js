@@ -128,20 +128,53 @@ export const SHOPPING_DAY = {
     "Come on, let's go! I've been looking forward to this all day.",
   ],
   startNote: 'Shopping Day! Visit the shops. Hamza carries the bags.',
-  idleLines: ["Go on, pick a shop! If you love something, we're buying it.", "Take your time. I could do this all day. 😄"],
-  // what Hamza says as the bags pile up (index = number of bags he's carrying)
-  bagLines: [
-    null,
-    null,
-    'You like it? Then get it!',
-    "Come on, let's check out another shop!",
-    "Don't worry about the bags. I've got them!",
-    "If you love it, we're buying it!",
-    "Anything else you want? We're not done yet! 😂",
-  ],
-  fullLine: "Six bags of happiness! Let's celebrate with ice cream. 🍦",
-  suggestIceCream: 'Ice cream whenever you want, or one more shop first. Your call! 🍦',
-  needPurchase: "Shopping first, then treats! Go on, find something you love. 😄",
+  // Hamza's lines during a shopping session, as [idea, line]. He never repeats a line, or a line with the
+  // same idea, in one session (shopping, ice cream and the bike ride); when a pool runs out he just smiles.
+  lines: {
+    // talking to him while she browses
+    explore: [
+      ['time', "Take your time, let's explore!"],
+      ['enjoy', "Look around, I'm enjoying this!"],
+      ['getit', 'Anything catches your eye? Let\'s get it!'],
+      ['more', 'Come on, there\'s more to see!'],
+      ['pick', "I wonder what you'll pick next! 😂"],
+      ['window', 'Ooh, that window display looks cute. Want to peek inside?'],
+    ],
+    // right after she buys something
+    bought: [
+      ['getit', 'You like it? Then get it!'],
+      ['getit', "If you love it, we're buying it!"],
+      ['bags', "Don't worry about the bags. I've got them!"],
+      ['more', "Anything else you want? We're not done yet! 😂"],
+      ['taste', 'Honestly, you have the best taste. Great pick!'],
+      ['proud', 'Best. Shopping. Day. Ever. 😄'],
+      ['pick', "I wonder what you'll pick next! 😂"],
+    ],
+    // once she has a few bags
+    nudge: [['icecream', 'Ice cream whenever you want, or one more shop first. Your call! 🍦']],
+    // the last purchase, when his arms are completely full: showing off every bag
+    showOff: [['rainbow', "Look at me, I'm a walking rainbow of shopping bags! 😂"]],
+    full: [['full', "Six bags of happiness! Let's celebrate with ice cream. 🍦"]],
+    needPurchase: [['shopfirst', 'Shopping first, then treats! Go on, find something you love. 😄']],
+    // on the way to the ice cream kiosk
+    toKiosk: [['kiosk', `Yes! To ${SHOPS.icecream.name}, right by the street sign. 🍦`]],
+    craving: [['craving', "I can already taste my cookies & cream. Let's hurry! 😋"]],
+    // photo stops on the bike ride
+    photo: [
+      ['photo', 'Photo time! Pick a pose. 📸'],
+      ['pretty', 'This spot is too pretty not to take a picture!'],
+      ['fridge', "Smile! This one's going on the fridge. 😂"],
+      ['copy', "Strike a pose. I'll copy you!"],
+      ['album', 'One more for the album! 📸'],
+    ],
+    // getting back on the bikes after a photo
+    remount: [
+      ['onward', 'Back on the bikes! 🚲'],
+      ['nextstop', 'Next stop, here we come!'],
+      ['ahead', 'The best part is still ahead. Let\'s go!'],
+      ['wind', 'I love the breeze on these roads. Ready? 🚲'],
+    ],
+  },
   menuTitle: 'Hamza',
   menuSub: 'Official bag carrier. Biggest cheerleader.',
   keepShopping: 'Keep shopping',
@@ -233,14 +266,12 @@ export const BIKE_RIDE = {
     lake: "Look, ducks! They're judging our riding skills. 🦆",
     hidden: 'The hidden path! Hardly anyone knows about this one. 🤫',
   },
-  photoLine: 'Photo time! Pick a pose. 📸',
   poses: [
     { id: 'wave', label: 'Wave', emoji: '👋' },
     { id: 'cheer', label: 'Cheer', emoji: '🙌' },
     { id: 'peace', label: 'Peace', emoji: '✌️' },
     { id: 'heart', label: 'Heart', emoji: '🫶' },
   ],
-  remount: "Back on the bikes! There's more to see. 🚲",
   endingArrive: 'Last stop. Sunset Point. Come, stand with me for a minute.',
   ending: [
     'You know, in real life, our plans keep getting cancelled for one reason or another. We always talk about doing things like this, but somehow it never happens.',
