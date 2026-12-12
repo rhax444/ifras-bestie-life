@@ -102,7 +102,9 @@ export function Trees({ list }) {
   const refs = useRef({})
   const { byPart, trees } = useMemo(() => {
     const byPart = {}
-    const trees = list.map(([x, z, type, color, s = 1], i) => {
+    // an empty slot (null) is a removed tree: skipped, but every other tree keeps its index, so its
+    // rotation and sway stay exactly the same
+    const trees = list.map((t, i) => t && [t, i]).filter(Boolean).map(([[x, z, type, color, s = 1], i]) => {
       const items = treeLayout(type).map(([part, pos, tinted]) => {
         if (!byPart[part]) byPart[part] = []
         const slot = { index: byPart[part].length, local: new THREE.Matrix4().makeTranslation(pos[0], pos[1], pos[2]), color: tinted ? color : null }

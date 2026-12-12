@@ -131,7 +131,7 @@ export const TREES = [
   [-6, -33, 'pine', '#86cfa6'], [10, -33, 'round', '#9be3c4'], [21, -31, 'cherry', '#f9c4d9'], [37, -13, 'pine', '#8fd1ab'],
   [-2, 31, 'round', '#a7dcb5'], [10, 31, 'lav', '#d3c2f5'], [-10, 31, 'cherry', '#f6b5cf'], [30, 31, 'round', '#9fdcbc'],
   [-32, 31, 'lav', '#cbb9f2'], [-28, -2, 'cherry', '#f3a8c8'], [17, -16, 'round', '#b8e6c9'], [-20, -34, 'pine', '#86cfa6'],
-  [36, 4, 'cherry', '#f9c4d9'], [-37, -10, 'round', '#9be3c4'], [22, 2, 'round', '#a7dcb5'], [-6, 26, 'pine', '#8fd1ab'],
+  [36, 4, 'cherry', '#f9c4d9'], [-37, -10, 'round', '#9be3c4'], null /* removed: it hid the ice cream shop */, [-6, 26, 'pine', '#8fd1ab'],
   [7, 26, 'round', '#9fdcbc'], [-28, 28.5, 'round', '#b0e3c8'], [28, 28.5, 'cherry', '#f6b5cf'],
 ]
 
@@ -232,7 +232,7 @@ export const COLLIDERS_TOWN = [
   circle(-4, 15.6, 0.45, 2), circle(7, -20, 0.45, 2), circle(-9, 7, 0.4, 2),
   ...[-19, -11, -3].flatMap((z) => [circle(29.4, z - 0.9, 0.45, 2), box(29.2, 30.2, z - 0.2, z + 0.8, 1.1)]),
   // Trees
-  ...TREES.map(([x, z]) => circle(x, z, 0.6, 4)),
+  ...TREES.filter(Boolean).map(([x, z]) => circle(x, z, 0.6, 4)),
   ...SCENIC_TREES.map(([x, z]) => circle(x, z, 0.6, 4)),
   ...SCENIC_BENCHES.map(([x, z, r]) => (Math.abs(Math.sin(r)) > 0.5 ? box(x - 0.32, x + 0.32, z - 1, z + 1, 0.8) : box(x - 1, x + 1, z - 0.32, z + 0.32, 0.8))),
   // --- expansion: pastel lane cottages, lake, bridge rails, flower garden, viewpoint deck ---
