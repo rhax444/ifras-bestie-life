@@ -107,6 +107,7 @@ function Review() {
 
 function WishPanel() {
   const step = useGame((s) => s.wishStep)
+  const progress = useGame((s) => s.wishProgress)
   const wishes = useGame((s) => s.wishes)
   const status = useGame((s) => s.wishStatus)
   const error = useGame((s) => s.wishError)
@@ -142,9 +143,10 @@ function WishPanel() {
               {[0, 1, 2, 3].map((i) => (
                 <button
                   key={i}
-                  onClick={() => !sending && setWishStep(i)}
+                  onClick={() => !sending && i <= progress && setWishStep(i)}
+                  disabled={i > progress}
                   aria-label={i < 3 ? `Wish ${i + 1}` : 'Review'}
-                  className="h-2.5 rounded-full transition-all"
+                  className="h-2.5 rounded-full transition-all disabled:cursor-default"
                   style={{ width: step === i ? 28 : 10, background: i < 3 ? (wishes[i].trim() ? WG.wishes[i].color : '#e7dcff') : (step === 3 ? '#8f74d6' : '#e7dcff') }}
                 />
               ))}

@@ -82,6 +82,7 @@ const initial = () => ({
   letterSeen: false,
   wishes: ['', '', ''],
   wishStep: 0, // 0-2: writing a wish, 3: review
+  wishProgress: 0, // one shared sequence: wishes finished so far (0-3); every wish object opens the next one
   wishStatus: readSent() ? 'sent' : 'idle', // idle | sending | sent | error
   wishError: null, // 'failed' | 'notConfigured'
   wishId: newWishId(), // one id per set of wishes, so a retry can never send twice
@@ -312,7 +313,7 @@ export const useGame = create((set, get) => ({
         if (s.giftStage === 'closed') get().openGift()
         break
       case 'wish':
-        get().openWishes(it.index)
+        get().openWishes()
         break
       case 'bunny':
         audio.play('pop')
@@ -708,21 +709,28 @@ export const useGame = create((set, get) => ({
       setTimeout(() => set({ fading: false }), 300)
     }, 900)
   },
-  openWishes: (index = 0) => {
+  openWishes: () => {
     const s = get()
     audio.play('pop')
     clearInput()
-    // the pond opens the review page once all three are written, otherwise the first empty wish
-    let step = index
-    if (index > 2) step = s.wishes.every((w) => w.trim()) ? 3 : Math.max(0, s.wishes.findIndex((w) => !w.trim()))
-    set({ panel: 'wishes', wishStep: step, wishError: s.wishStatus === 'error' ? s.wishError : null })
+    // whichever orb or the pond she uses, it always opens the next wish in order (Wish One first), then the review page
+    set({ panel: 'wishes', wishStep: Math.min(s.wishProgress, 3), wishError: s.wishStatus === 'error' ? s.wishError : null })
   },
   setWish: (i, text) => set((s) => {
     const wishes = [...s.wishes]
     wishes[i] = text
     return { wishes }
   }),
-  setWishStep: (step) => { audio.play('click'); set({ wishStep: step }) },
+  setWishStep: (step) => {
+    const s = get()
+    let progress = s.wishProgress
+    // "Next" on the wish she's up to (once it's written) moves the shared sequence on by one
+    if (step === s.wishStep + 1 && s.wishStep === progress && progress < 3 && s.wishes[progress].trim()) progress += 1
+    // never skip ahead to a wish (or the review) she hasn't reached yet
+    if (step < 0 || step > progress) return
+    audio.play('click')
+    set({ wishStep: step, wishProgress: progress })
+  },
   wishLater: () => { audio.play('click'); set({ panel: null }) },
   submitWishes: async () => {
     const s = get()

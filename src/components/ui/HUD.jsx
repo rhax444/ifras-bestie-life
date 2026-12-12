@@ -117,7 +117,11 @@ function InteractPrompt() {
   const unlocked = useGame((s) => s.unlocked)
   const scene = useGame((s) => s.scene)
   const it = !nearby ? null : nearby === 'bunny' ? BUNNY_INTERACT : nearby === 'hamza' ? HAMZA_INTERACT : nearby === 'ridephoto' ? RIDE_PHOTO_INTERACT : (SCENE_INTERACTABLES[scene] || []).find((i) => i.id === nearby)
-  const label = it?.id === 'gate' && unlocked ? 'Open gate' : it?.label
+  const wishProgress = useGame((s) => s.wishProgress)
+  const wishSent = useGame((s) => s.wishStatus === 'sent')
+  // every wish object continues the same sequence, so the prompt names the next wish
+  const wishLabel = wishProgress < 3 ? `Write Wish ${['One', 'Two', 'Three'][wishProgress]}` : 'Review my wishes'
+  const label = it?.id === 'gate' && unlocked ? 'Open gate' : it?.kind === 'wish' && !wishSent ? wishLabel : it?.label
   const show = it && !blocked
   return (
     <div className={`pointer-events-none absolute inset-x-0 bottom-28 sm:bottom-10 flex justify-center px-3 ${isTouch ? 'touch-text-bottom' : ''}`}>
