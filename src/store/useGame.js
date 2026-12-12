@@ -617,14 +617,14 @@ export const useGame = create((set, get) => ({
     setTimeout(() => {
       dismount()
       hamza.mode = 'posing'
-      // bikes parked on the deck behind them, the two of them under the heart arch looking out at the sky
+      // bikes parked on the deck behind them, the two of them at the railing looking out at the sky
       parkAt({ x: VIEWPOINT.x, z: VIEWPOINT.z - 0.8 }, Math.PI * 0.5, 1)
       ride.ifraBike.x = VIEWPOINT.x - 4.6; ride.ifraBike.z = VIEWPOINT.z + 0.6; ride.ifraBike.facing = 0.15
       ride.hamzaBike.x = VIEWPOINT.x - 3.4; ride.hamzaBike.z = VIEWPOINT.z + 0.2; ride.hamzaBike.facing = 0.25
       player.x = VIEWPOINT.x - 0.55; player.z = VIEWPOINT.z + 3.6; player.facing = 0; player.speed = 0
       placeHamza(VIEWPOINT.x + 0.55, VIEWPOINT.z + 3.6, 0)
       hamza.mode = 'posing'
-      // behind them, looking past them into the sunset (and clear of the arch posts)
+      // behind them, looking past them into the sunset
       cam.yaw = Math.PI + 0.3
       cam.pitch = 0.2
       set({ fading: false, sunset: true })

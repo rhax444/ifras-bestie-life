@@ -269,15 +269,6 @@ function Viewpoint() {
           </group>
         </group>
       ))}
-      {/* heart arch where the two of them stand */}
-      <group position={[0, 0.24, 3.4]}>
-        {[-1.5, 1.5].map((px) => <mesh key={px} castShadow position={[px, 1.2, 0]}><cylinderGeometry args={[0.07, 0.07, 2.4, 8]} /><Mat color="#ffffff" /></mesh>)}
-        {Array.from({ length: 22 }).map((_, i) => {
-          const t = (i / 21) * Math.PI * 2
-          const hx = 16 * Math.sin(t) ** 3, hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)
-          return <mesh key={i} position={[(hx / 16) * 0.75, 3.05 + (hy / 16) * 0.7, 0]}><icosahedronGeometry args={[0.13, 0]} /><Mat color={i % 4 ? '#ff9cc2' : '#ffffff'} flat /></mesh>
-        })}
-      </group>
       {/* telescope */}
       <group position={[3.6, 0.24, 3.6]}>
         <mesh castShadow position={[0, 0.55, 0]}><cylinderGeometry args={[0.05, 0.12, 1.1, 8]} /><Mat color="#8f74d6" /></mesh>

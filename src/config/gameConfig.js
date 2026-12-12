@@ -247,7 +247,7 @@ export const BIKE_RIDE = {
     "So I thought... let's finally make it happen here.",
     'At least in this little world, we got to go shopping, have ice cream and go on that bicycle ride together. ❤️',
   ],
-  card: "Maybe one day, we'll get to do all of this for real. Until then, we have this little memory. ❤️",
+  card: "Some plans may take a little longer to happen, but that doesn't make them any less special. I'm glad we got to share this little adventure together. ❤️",
 }
 
 // Town NPCs (wandering / standing characters)
