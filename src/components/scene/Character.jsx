@@ -1,6 +1,7 @@
 import { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { IceCream } from './HamzaCharacter'
 
 // A cute stylised chibi character built entirely from primitives.
 // `anim` is a mutable object read every frame: { speed, grounded, action, actionT, walkPhase }
@@ -472,7 +473,7 @@ function PremiumFaceDetails({ skin, browColor }) {
   )
 }
 
-export default function Character({ look, anim, extras = {}, drinkColor = null }) {
+export default function Character({ look, anim, extras = {}, drinkColor = null, iceCream = null }) {
   const root = useRef()
   const legL = useRef(), legR = useRef(), armL = useRef(), armR = useRef()
   const torso = useRef(), head = useRef(), eyes = useRef(), tail = useRef()
@@ -505,6 +506,9 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
     if (act === 'cheer') { alz = 2.6 + Math.sin(t * 16) * 0.2; arz = -2.6 - Math.sin(t * 16) * 0.2; alx = arx = 0 }
     if (act === 'drink' || (drinkColor && !moving && !act)) { arx = act === 'drink' ? -2.1 : -0.9; arz = act === 'drink' ? -0.3 : -0.2 }
     else if (drinkColor && moving) { arx = -0.8 + sw * 0.2 }
+    // Shopping Day: sitting on the bench, ice cream in hand (takes a bite now and then)
+    if (iceCream) { arx = -1.0 - Math.max(0, Math.sin(t * 1.6 + 1.5)) * 0.9; arz = -0.25 }
+    if (a.sitting) { lx = rx = -1.45; alx = -0.5; alz = 0.15; if (!iceCream) { arx = -0.5; arz = -0.15 } }
     lerp(legL, 'x', lx); lerp(legR, 'x', rx)
     lerp(armL, 'x', alx); lerp(armR, 'x', arx)
     lerp(armL, 'z', alz); lerp(armR, 'z', arz)
@@ -658,7 +662,12 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
               <sphereGeometry args={[0.062, 10, 8]} />
               <Std color={skin} />
             </mesh>
-            {i === 1 && drinkColor && (
+            {i === 1 && iceCream && (
+              <group position={[0, -0.44, 0.05]} rotation={[1.1, 0, 0]}>
+                <IceCream color={iceCream.color} k={iceCream.k} />
+              </group>
+            )}
+            {i === 1 && drinkColor && !iceCream && (
               <group position={[0, -0.42, 0.06]} rotation={[Math.PI / 2, 0, 0]}>
                 <group rotation={[-Math.PI / 2, 0, 0]}>
                   <DrinkCup color={drinkColor} />

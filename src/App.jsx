@@ -9,6 +9,7 @@ import MobileControls from './components/ui/MobileControls'
 import Finale from './components/ui/Finale'
 import WishingGarden from './components/ui/WishingGarden'
 import BunnyMenu from './components/ui/BunnyMenu'
+import ShoppingDay from './components/ui/ShoppingDay'
 import { useGame } from './store/useGame'
 import { attachKeyboard } from './game/input'
 
@@ -18,7 +19,7 @@ export default function App() {
   const fading = useGame((s) => s.fading)
   const isTouch = useGame((s) => s.isTouch)
   const togglePause = useGame((s) => s.togglePause)
-  const modalOpen = useGame((s) => !!s.panel || !!s.reveal || s.paused || s.fading || s.gardenIntro || s.celebrate)
+  const modalOpen = useGame((s) => !!s.panel || !!s.reveal || s.paused || s.fading || s.gardenIntro || s.celebrate || s.shopDay === 'eating' || s.shopDay === 'gift')
 
   useEffect(() => attachKeyboard(() => togglePause()), [togglePause])
 
@@ -60,6 +61,7 @@ export default function App() {
       <Finale />
       <WishingGarden />
       <BunnyMenu />
+      <ShoppingDay />
       {isTouch && phase === 'playing' && !modalOpen && <MobileControls />}
 
       <AnimatePresence>

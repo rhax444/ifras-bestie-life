@@ -7,10 +7,11 @@ import { input, moveVector } from '../../game/input'
 import { resolveCollisions } from '../../game/collision'
 import {
   SCENE_COLLIDERS, SCENE_INTERACTABLES,
-  HEART_SPOTS, KEY_SPOTS, BOUNDS, BUNNY_INTERACT, regionAt, groundHeight,
+  HEART_SPOTS, KEY_SPOTS, BOUNDS, BUNNY_INTERACT, HAMZA_INTERACT, regionAt, groundHeight,
 } from '../../game/layout'
 import { bunny } from '../../game/bunnyState'
-import { CAFE } from '../../config/gameConfig'
+import { hamza } from '../../game/hamzaState'
+import { CAFE, SHOPPING_DAY } from '../../config/gameConfig'
 import { audio } from '../../audio/sound'
 
 const WALK = 4.2, RUN = 7.6, GRAVITY = -20, JUMP = 7, RADIUS = 0.38
@@ -29,6 +30,9 @@ export default function Player() {
   const look = useGame((s) => s.look)
   const held = useGame((s) => s.heldDrink)
   const drinkColor = held ? CAFE.menu.find((d) => d.id === held)?.color : null
+  const flavour = useGame((s) => s.shopDay === 'eating' && s.flavour)
+  const iceEaten = useGame((s) => s.iceEaten)
+  const iceCream = flavour ? { color: SHOPPING_DAY.flavours.find((f) => f.id === flavour)?.color, k: iceEaten } : null
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
@@ -37,6 +41,20 @@ export default function Player() {
     const town = s.scene === 'town'
     const colliders = SCENE_COLLIDERS[s.scene] || SCENE_COLLIDERS.town
     const active = (cond) => (cond === 'locked' ? !s.unlocked : true)
+
+    // sitting on the ice cream bench: stay put (and out of the bench's collider)
+    if (player.sitting) {
+      vel.x = vel.z = 0
+      player.speed = 0
+      if (group.current) {
+        group.current.position.set(player.x, 0.06, player.z)
+        group.current.rotation.y = player.facing
+      }
+      input.interactQueued && s.dialog && s.advanceDialog()
+      input.interactQueued = false
+      input.jumpQueued = false
+      return
+    }
 
     // --- movement ---
     let tx = 0, tz = 0
@@ -113,6 +131,11 @@ export default function Player() {
       const d = Math.hypot(player.x - bunny.x, player.z - bunny.z)
       if (d < BUNNY_INTERACT.r && d < best) { best = d; nearest = { ...BUNNY_INTERACT, x: bunny.x, z: bunny.z } }
     }
+    if (town && (hamza.mode === 'waiting' || hamza.mode === 'following')) {
+      const d = Math.hypot(player.x - hamza.x, player.z - hamza.z)
+      // while he follows her, he only answers when she turns to talk to him (not every time he's behind her)
+      if (d < HAMZA_INTERACT.r && d < best + (hamza.mode === 'following' ? -0.3 : 0.4)) { best = d; nearest = { ...HAMZA_INTERACT, x: hamza.x, z: hamza.z } }
+    }
     if (!s.paused) s.setNearby(nearest ? nearest.id : null)
 
     if (input.interactQueued) {
@@ -143,7 +166,7 @@ export default function Player() {
   return (
     <group ref={group}>
       <group scale={0.9}>
-        <Character look={look} anim={player} drinkColor={drinkColor} />
+        <Character look={look} anim={player} drinkColor={drinkColor} iceCream={iceCream} />
       </group>
     </group>
   )

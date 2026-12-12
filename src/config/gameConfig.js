@@ -103,6 +103,117 @@ export const SHOPS = {
     keeper: 'Granny Gift',
     line: "Ah, a bag! Because where else would you keep 14 receipts and a single mint?",
   },
+  shoes: {
+    name: 'Tiptoe Shoes',
+    keeper: 'Sole Sister Sue',
+    line: "Shoes are just tiny cars for your feet. Browsing is free! For buying, you'll want a bag carrier. Hamza is waiting by the street sign.",
+  },
+  icecream: {
+    name: 'Scoops & Smiles',
+    keeper: 'Captain Cone',
+    line: "Ice cream tastes better with company! Go grab Hamza from the street sign and come back hungry.",
+  },
+}
+
+// Shopping Day with Hamza (starts by talking to him at the Shopping Street sign; can be repeated)
+export const SHOPPING_DAY = {
+  name: 'Hamza Ali',
+  short: 'Hamza',
+  invite: [
+    "Ready? I have a feeling we're going to buy things we don't need today. 😂",
+    "I'll carry the bags. That's my entire job today. Lead the way!",
+  ],
+  inviteAgain: [
+    'Round two? My arms have recovered. Mostly. 😂',
+    "Let's go. I've already accepted my fate as the official bag carrier.",
+  ],
+  startNote: 'Shopping Day! Visit the shops. Hamza carries the bags.',
+  idleLines: ['Take your time. I am a very patient bag holder.', 'Which shop next? I believe in you. My arms… less so.'],
+  // what Hamza says as the bags pile up (index = number of bags he's carrying)
+  bagLines: [
+    null,
+    null,
+    'I thought we were just looking...',
+    'How many more shops are left? 😂',
+    'My arms need a vacation!',
+    "If I drop one, we pretend it's a fashion statement.",
+    "That's it. I'm officially a walking shopping mall. 😂",
+  ],
+  fullLine: 'I physically cannot hold one more bag. Ice cream break? 😂',
+  suggestIceCream: 'Ice cream break? My arms are filing a complaint. 🍦',
+  needPurchase: 'Shopping first, then treats! (He says, secretly hoping you hurry.) 😂',
+  menuTitle: 'Hamza',
+  menuSub: 'Official bag carrier. Unofficial cheerleader.',
+  keepShopping: 'Keep shopping',
+  iceCreamBreak: 'Ice cream break 🍦',
+  maxBags: 6,
+  shops: {
+    clothing: {
+      color: '#f07aa8',
+      items: [
+        { id: 'cardigan', name: 'Cloud-soft cardigan', emoji: '🧥', tag: 'Like wearing a hug.', price: '2 compliments' },
+        { id: 'sundress', name: 'Twirly sundress', emoji: '👗', tag: 'Spinning is mandatory.', price: '1 twirl' },
+        { id: 'hoodie', name: 'Oversized hoodie', emoji: '🫶', tag: 'Certified nap gear.', price: '3 yawns' },
+        { id: 'scarf', name: 'Pastel silk scarf', emoji: '🧣', tag: 'Instant main character.', price: '1 hair flip' },
+      ],
+    },
+    shoes: {
+      color: '#ffb98a',
+      items: [
+        { id: 'sneakers', name: 'Sparkly sneakers', emoji: '👟', tag: 'Glitter with every step.', price: '4 happy dances' },
+        { id: 'flats', name: 'Ballet flats', emoji: '🩰', tag: 'Graceful. Allegedly.', price: '1 pirouette' },
+        { id: 'boots', name: 'Cute ankle boots', emoji: '👢', tag: 'For dramatic entrances.', price: '2 struts' },
+        { id: 'slippers', name: 'Fluffy bunny slippers', emoji: '🐰', tag: 'Your bunny approves.', price: '5 giggles' },
+      ],
+    },
+    accessories: {
+      color: '#8f74d6',
+      items: [
+        { id: 'sunnies', name: 'Heart sunglasses', emoji: '🕶️', tag: 'Hides eye-rolls perfectly.', price: '1 wink' },
+        { id: 'clips', name: 'Pearl hair clips', emoji: '🦪', tag: 'Tiny but powerful.', price: '3 sparkles' },
+        { id: 'scrunchies', name: 'Scrunchie trio', emoji: '🎀', tag: 'One for every mood.', price: '2 smiles' },
+        { id: 'minibag', name: 'Mini handbag', emoji: '👜', tag: 'Fits one lip balm. Maybe.', price: '1 hmm' },
+      ],
+    },
+    gifts: {
+      color: '#5fbf98',
+      items: [
+        { id: 'candle', name: 'Cozy scented candle', emoji: '🕯️', tag: 'Smells like a good day.', price: '1 deep breath' },
+        { id: 'plushie', name: 'Squishy plushie', emoji: '🧸', tag: 'Emotional support, included.', price: '2 hugs' },
+        { id: 'journal', name: 'Pastel journal', emoji: '📓', tag: 'For big plans and doodles.', price: '1 idea' },
+        { id: 'globe', name: 'Mini snow globe', emoji: '🔮', tag: 'Shake for instant calm.', price: '3 shakes' },
+      ],
+    },
+  },
+  flavours: [
+    { id: 'strawberry', name: 'Strawberry', color: '#ffb3cf' },
+    { id: 'vanilla', name: 'Vanilla', color: '#fff3d6' },
+    { id: 'chocolate', name: 'Chocolate', color: '#8a5a44' },
+    { id: 'mint', name: 'Mint choc chip', color: '#b5ead7' },
+    { id: 'mango', name: 'Mango', color: '#ffd36b' },
+    { id: 'blueberry', name: 'Blueberry', color: '#b8b5f2' },
+  ],
+  hamzaFlavour: { id: 'cookies', name: 'Cookies & cream', color: '#efe8e0' },
+  flavourTitle: 'Pick your flavour!',
+  flavourSub: "Hamza already chose cookies & cream. He's very predictable.",
+  // the chat on the bench (n = number of bags)
+  chat: (flavour, n) => [
+    { who: 'hamza', text: 'Okay. Best decision of the whole day: ice cream. 🍦' },
+    { who: 'ifra', text: `${flavour} was the right call.` },
+    { who: 'hamza', text: `Bold choice. Iconic. Slightly dramatic. Very you. 😂` },
+    { who: 'ifra', text: `Says the guy carrying ${n} bag${n === 1 ? '' : 's'}.` },
+    { who: 'hamza', text: `Correction: ${n} bag${n === 1 ? '' : 's'} I carried with honour. My arms will write a book about it.` },
+    { who: 'hamza', text: "Oh, wait. Before we go, there's one more bag. This one is for you." },
+  ],
+  gift: {
+    from: 'From Hamza',
+    tap: 'Tap the bag to open it',
+    item: 'A tiny golden star charm',
+    itemEmoji: '🌟',
+    message: 'You deserve nice things, not just on your birthday, but every day. ❤️',
+    thanks: 'Thank you, Hamza ❤️',
+  },
+  goodbye: 'Same time next shopping day? My arms will be ready. Probably. 😂',
 }
 
 // Town NPCs (wandering / standing characters)
@@ -255,8 +366,8 @@ export const WISHING_GARDEN = {
   hint: 'Walk up to a glowing wish orb or the pond and press E to make your wishes.',
   wishes: [
     { title: 'Something for yourself', prompt: "What is one thing you've always wanted to experience?", emoji: '🌸', color: '#ff9cc2' },
-    { title: 'Something for your future', prompt: 'If everything went your way, what would your life look like?', emoji: '🌙', color: '#c8b6f2' },
-    { title: 'Something for your heart', prompt: "What's one thing that would make you genuinely happy right now?", emoji: '💖', color: '#ffd36b' },
+    { title: 'A big dream', prompt: "What's a dream you'd love to make come true one day?", emoji: '🌙', color: '#c8b6f2' },
+    { title: 'A little joy', prompt: "What's one small thing that always makes your day better?", emoji: '💖', color: '#ffd36b' },
   ],
   maxLength: 1000,
   reviewTitle: 'Your three wishes',

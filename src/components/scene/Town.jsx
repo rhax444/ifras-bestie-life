@@ -8,6 +8,8 @@ import SecretHouse from './SecretHouse'
 import Collectibles, { InteractMarker } from './Collectibles'
 import NPC, { NPC_LOOKS } from './NPC'
 import Bunny from './Bunny'
+import Hamza from './Hamza'
+import ShoppingPlaces from './ShoppingPlaces'
 import { TREES, HOUSES, LAMPS } from '../../game/layout'
 
 function Signpost({ position }) {
@@ -49,12 +51,14 @@ export default function Town() {
       <Cafe />
       <Park />
       <Shops />
+      <ShoppingPlaces />
       <SecretHouse />
       <NPC id="mayor" position={[-4, 0, 15.6]} rotation={Math.PI} {...NPC_LOOKS.mayor} bubbleY={2.6} />
       <Signpost position={[-16.6, 0, 15.6]} />
       {[[-12, 16.5], [12, 16.6], [-30, 16.5], [16, -1], [-16.5, -30]].map(([x, z], i) => <Bush key={i} position={[x, 0, z]} />)}
       <Collectibles />
       <Bunny />
+      <Hamza />
       <InteractMarker />
       <Clouds count={low ? 5 : 10} />
       <Butterflies count={low ? 6 : 14} spread={26} />

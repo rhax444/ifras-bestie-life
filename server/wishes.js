@@ -11,7 +11,7 @@
 
 const MAX_LEN = 1000
 const ID_RE = /^[A-Za-z0-9-]{8,64}$/
-const LABELS = ['Something for yourself', 'Something for your future', 'Something for your heart']
+const LABELS = ['Something for yourself', 'A big dream', 'A little joy']
 const PROMPTS = [
   "What is one thing you've always wanted to experience?",
   'If everything went your way, what would your life look like?',

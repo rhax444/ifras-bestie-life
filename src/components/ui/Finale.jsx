@@ -26,10 +26,15 @@ function FallingHearts() {
 // Sealed envelope -> flap opens -> letter slides out -> unfolds into the full letter
 function Envelope({ onOpened }) {
   const [stage, setStage] = useState('sealed') // sealed | opening
+  // the flap stays in front while it swings up, then tucks behind the letter once it's past upright
+  const [flapBehind, setFlapBehind] = useState(false)
+  // nudge the envelope down while the letter rises out of it, so the pair stays centred on screen
+  const [drop] = useState(() => Math.round(Math.min(window.innerWidth * 0.56, 250) * 0.4))
   const open = () => {
     if (stage !== 'sealed') return
     setStage('opening')
-    setTimeout(onOpened, 1700)
+    setTimeout(() => setFlapBehind(true), 300)
+    setTimeout(onOpened, 2100)
   }
   useEffect(() => {
     const t = setTimeout(open, 5000) // opens by itself if she doesn't tap
@@ -50,28 +55,30 @@ function Envelope({ onOpened }) {
         aria-label="Open your letter"
         className="relative block h-[min(56vw,250px)] w-[min(84vw,370px)] outline-none"
         style={{ perspective: 900 }}
-        animate={opening ? {} : { y: [0, -8, 0], rotate: [0, -1.2, 1.2, 0] }}
-        transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}
+        animate={opening ? { y: drop, rotate: 0 } : { y: [0, -8, 0], rotate: [0, -1.2, 1.2, 0] }}
+        transition={opening ? { duration: 0.9, ease: 'easeInOut' } : { repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}
       >
         {/* back of the envelope */}
-        <div className="absolute inset-0 rounded-[18px] shadow-[0_18px_40px_rgba(58,42,79,0.35)]" style={{ background: 'linear-gradient(160deg, #ffc2d8, #f59bbf)' }} />
+        <div className="absolute inset-0 rounded-[18px] shadow-[0_18px_40px_rgba(58,42,79,0.35)]" style={{ zIndex: 0, background: 'linear-gradient(160deg, #ffc2d8, #f59bbf)' }} />
         {/* the letter peeking out */}
         <motion.div
           className="letter-paper absolute inset-x-[7%] top-[8%] h-[80%] rounded-xl border-2 border-white shadow-md"
+          style={{ zIndex: 2 }}
           initial={{ y: 0 }}
-          animate={opening ? { y: '-62%' } : { y: 0 }}
-          transition={{ delay: 0.55, duration: 0.9, ease: [0.3, 0.8, 0.3, 1] }}
+          // rises all the way out: its bottom edge ends just above the pocket, in front of the open flap
+          animate={opening ? { y: '-102%' } : { y: 0 }}
+          transition={{ delay: 0.5, duration: 1.1, ease: [0.3, 0.8, 0.3, 1] }}
         >
           <div className="px-4 pt-3 text-left text-2xl text-[#e5739d]" style={{ fontFamily: 'Caveat, cursive' }}>{FINALE.letterGreeting}</div>
           <div className="mx-4 mt-1 space-y-2">{[90, 75, 82].map((w) => <div key={w} className="h-1.5 rounded bg-[#e7dcff]" style={{ width: `${w}%` }} />)}</div>
         </motion.div>
         {/* front pocket */}
-        <div className="absolute inset-0 rounded-[18px]" style={{ background: 'linear-gradient(200deg, #ffd3e3, #f7a8c4)', clipPath: 'polygon(0 2%, 50% 64%, 100% 2%, 100% 100%, 0 100%)' }} />
-        <div className="absolute inset-x-0 bottom-3 text-center text-3xl font-bold text-white drop-shadow-[0_2px_0_rgba(201,86,127,0.6)]" style={{ fontFamily: 'Caveat, cursive' }}>{FINALE.envelopeLabel}</div>
+        <div className="absolute inset-0 rounded-[18px]" style={{ zIndex: 3, background: 'linear-gradient(200deg, #ffd3e3, #f7a8c4)', clipPath: 'polygon(0 2%, 50% 64%, 100% 2%, 100% 100%, 0 100%)' }} />
+        <div className="absolute inset-x-0 bottom-3 z-[3] text-center text-3xl font-bold text-white drop-shadow-[0_2px_0_rgba(201,86,127,0.6)]" style={{ fontFamily: 'Caveat, cursive' }}>{FINALE.envelopeLabel}</div>
         {/* flap */}
         <motion.div
           className="absolute inset-x-0 top-0 h-[62%] origin-top"
-          style={{ transformStyle: 'preserve-3d', zIndex: opening ? 0 : 2 }}
+          style={{ transformStyle: 'preserve-3d', zIndex: flapBehind ? 1 : 4 }}
           animate={opening ? { rotateX: 180 } : { rotateX: 0 }}
           transition={{ duration: 0.6, ease: 'easeInOut' }}
         >
@@ -79,7 +86,7 @@ function Envelope({ onOpened }) {
         </motion.div>
         {/* wax seal */}
         <motion.div
-          className="absolute left-1/2 top-[52%] z-[3] grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-2xl shadow-[0_4px_0_#a8436a,0_6px_14px_rgba(0,0,0,0.25)]"
+          className="absolute left-1/2 top-[52%] z-[5] grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-2xl shadow-[0_4px_0_#a8436a,0_6px_14px_rgba(0,0,0,0.25)]"
           style={{ background: 'radial-gradient(circle at 35% 30%, #ff8fb8, #d9497f)' }}
           animate={opening ? { scale: 0, opacity: 0, rotate: 90 } : { scale: [1, 1.08, 1] }}
           transition={opening ? { duration: 0.35 } : { repeat: Infinity, duration: 1.4 }}

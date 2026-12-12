@@ -9,11 +9,22 @@ export const SECRET_SPAWN = { x: 0, z: 3, facing: Math.PI, yaw: 0 }
 export const BUNNY_HOME = { x: -17.3, z: 18.2, facing: Math.atan2(-20 + 17.3, 21 - 18.2) }
 export const BUNNY_INTERACT = { id: 'bunny', kind: 'bunny', r: 1.7, label: 'Play with the bunny' }
 
+// --- Shopping Day: Hamza, the shoe store and the ice cream kiosk -------------
+export const HAMZA_SPOT = { x: 24.9, z: 4.2, facing: -2.3 } // by the Shopping Street sign
+export const HAMZA_INTERACT = { id: 'hamza', kind: 'hamza', r: 2, label: 'Talk to Hamza' }
+export const SHOE_STORE = { x: 19.25, z: -24.75, w: 4.5, d: 4.5 } // front faces +x (the street)
+export const ICECREAM_KIOSK = { x: 18, z: 5.5, w: 4, d: 4 } // counter faces +x
+export const ICECREAM_BENCH = { x: 18, z: 2.3 } // faces south, kiosk behind it
+// where the two of them sit (facing south, -z)
+export const BENCH_SEATS = { ifra: { x: 17.5, z: 2.22 }, hamza: { x: 18.5, z: 2.22 }, facing: Math.PI }
+export const SHOE_KEEPER = { x: 22.2, z: -25.4 }
+export const ICE_KEEPER = { x: 20.75, z: 5.0 }
+
 // --- Location regions (for "current location" + discovery) -------------------
 export const REGIONS = [
   { id: 'bedroom', minX: -25.5, maxX: -14.5, minZ: 19.6, maxZ: 28.5 },
   { id: 'cafe', minX: 14, maxX: 26, minZ: 14, maxZ: 28.5 },
-  { id: 'shops', minX: 22, maxX: 39, minZ: -26, maxZ: 4 },
+  { id: 'shops', minX: 15.5, maxX: 39, minZ: -28, maxZ: 8 },
   { id: 'secret', minX: -37, maxX: -15.5, minZ: -37, maxZ: -15 },
   { id: 'park', minX: -12.5, maxX: 15, minZ: -29, maxZ: 7 },
 ]
@@ -124,6 +135,13 @@ export const COLLIDERS_TOWN = [
   box(31, 37, -22, -16, 5), box(31, 37, -14, -8, 5), box(31, 37, -6, 0, 5),
   circle(23.2, -10, 1, 2.5), // flower stall (full height incl. roof)
   circle(22.6, -20.5, 0.45, 1), // barrel
+  // Shoe store + ice cream kiosk (Shopping Day)
+  box(SHOE_STORE.x - SHOE_STORE.w / 2, SHOE_STORE.x + SHOE_STORE.w / 2, SHOE_STORE.z - SHOE_STORE.d / 2, SHOE_STORE.z + SHOE_STORE.d / 2, 5),
+  box(SHOE_STORE.x + SHOE_STORE.w / 2, SHOE_STORE.x + SHOE_STORE.w / 2 + 0.75, SHOE_STORE.z + 1.65, SHOE_STORE.z + 2.25, 1), // shoe-box stall
+  box(ICECREAM_KIOSK.x - ICECREAM_KIOSK.w / 2, ICECREAM_KIOSK.x + ICECREAM_KIOSK.w / 2, ICECREAM_KIOSK.z - ICECREAM_KIOSK.d / 2, ICECREAM_KIOSK.z + ICECREAM_KIOSK.d / 2, 4.5),
+  box(ICECREAM_BENCH.x - 1, ICECREAM_BENCH.x + 1, ICECREAM_BENCH.z - 0.2, ICECREAM_BENCH.z + 0.42, 0.9),
+  circle(ICECREAM_BENCH.x + 1.65, ICECREAM_BENCH.z - 0.2, 0.42, 1), // little round table
+  circle(SHOE_KEEPER.x, SHOE_KEEPER.z, 0.45, 2), circle(ICE_KEEPER.x, ICE_KEEPER.z, 0.45, 2),
   // Secret house fence + house
   box(-36, -18, -36.2, -35.8, 1.2),
   box(-36, -18, -16.2, -15.8, 1.2),
@@ -174,6 +192,8 @@ export const INTERACTABLES_TOWN = [
   { id: 'clothing', kind: 'shop', x: 28.6, z: -19.6, r: 2.2, label: 'Pastel Threads' },
   { id: 'accessories', kind: 'shop', x: 28.6, z: -11.6, r: 2.2, label: 'Bows & Bobs' },
   { id: 'gifts', kind: 'shop', x: 28.6, z: -3.6, r: 2.2, label: 'Tiny Treasures' },
+  { id: 'shoes', kind: 'shop', x: SHOE_KEEPER.x + 0.6, z: SHOE_KEEPER.z + 0.4, r: 2.1, label: 'Tiptoe Shoes' },
+  { id: 'icecream', kind: 'shop', x: ICE_KEEPER.x + 0.6, z: ICE_KEEPER.z - 0.2, r: 2.0, label: 'Scoops & Smiles' },
   // Easter eggs
   { id: 'treeSign', kind: 'egg', x: -11.2, z: -25, r: 1.2, label: 'A sign?' },
   { id: 'tinyNpc', kind: 'egg', x: 22.2, z: -21.6, r: 1.6, label: 'Something rustles…' },

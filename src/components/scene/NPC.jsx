@@ -58,6 +58,8 @@ export const NPC_LOOKS = {
   clothing: { look: { hairColor: '#d46a8c', outfitColor: '#ff9cc2', hairStyle: 'long', hairAccessory: 'flower' }, extras: { glasses: true } },
   accessories: { look: { hairColor: '#e8c27a', outfitColor: '#a9d6f5', hairStyle: 'bob', hat: 'crown' }, extras: { lashes: false, mustache: true } },
   gifts: { look: { hairColor: '#e6e1ec', outfitColor: '#c8b6f2', hairStyle: 'buns', skin: '#f2c9a8' }, extras: { glasses: true, apron: '#ffe7a0' } },
+  shoes: { look: { hairColor: '#7a4a6a', outfitColor: '#ffb98a', hairStyle: 'ponytail', hairAccessory: 'bow' }, extras: { apron: '#fff6e9' } },
+  icecream: { look: { hairColor: '#f2e6d8', outfitColor: '#ffb3cf', hairStyle: 'bob', hat: 'none', skin: '#e9b896' }, extras: { lashes: false, apron: '#ffffff', top: '#ffffff' } },
   tiny: { look: { hairColor: '#7ab8e0', outfitColor: '#ffb98a', hairStyle: 'buns', hat: 'cat' }, extras: {} },
 }
 

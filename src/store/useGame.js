@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import {
   FRIEND_NAME, BEDROOM_LINES, CAFE, HEARTS, KEYS, SHOPS, NPCS, EASTER_EGGS, SECRET_HOUSE,
-  ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS, BUNNY,
+  ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS, BUNNY, SHOPPING_DAY,
 } from '../config/gameConfig'
+import { hamza, resetHamza, hamzaAction, placeHamza } from '../game/hamzaState'
 import { resetBunny, bunnyAction, bunnySit, bunny } from '../game/bunnyState'
 import { audio } from '../audio/sound'
 import { resetPlayer, playAction, player, cam } from '../game/playerState'
-import { SECRET_SPAWN, SPAWN, GARDEN_SPAWN, COLLIDERS_TOWN, COLLIDERS_SECRET } from '../game/layout'
+import { SECRET_SPAWN, SPAWN, GARDEN_SPAWN, COLLIDERS_TOWN, COLLIDERS_SECRET, BENCH_SEATS } from '../game/layout'
 import { raycastBoxes } from '../game/collision'
 import { clearInput } from '../game/input'
 
@@ -45,6 +46,15 @@ const initial = () => ({
   notifications: [],
   nearby: null,
   bunnyMet: false,
+  // shopping day with Hamza
+  shopDay: 'idle', // idle | shopping | icecream | eating | gift | done
+  shopRounds: 0,
+  purchases: [], // [{ shop, item }] this round
+  browseShop: null,
+  flavour: null,
+  iceEaten: 0, // 0-1, how much of her scoop is gone
+  giftOpened: false,
+  giftReady: false,
   // wishing garden
   gardenIntro: false,
   letterSeen: false,
@@ -88,7 +98,7 @@ export const useGame = create((set, get) => ({
     const s = get()
     if (s.phase !== 'playing' && s.phase !== 'finale') return
     if (s.panel) return set({ panel: null })
-    if (s.dialog) return set({ dialog: null })
+    if (s.dialog) return s.shopDay === 'eating' ? get().closeDialog() : set({ dialog: null })
     audio.play('click')
     clearInput()
     set({ paused: !s.paused })
@@ -97,6 +107,8 @@ export const useGame = create((set, get) => ({
     audio.play('click')
     resetPlayer(SPAWN)
     resetBunny()
+    resetHamza()
+    player.sitting = false
     clearInput()
     audio.resetMusic()
     set({ ...initial(), phase: 'intro', wishStatus: readSent() ? 'sent' : 'idle' })
@@ -223,8 +235,19 @@ export const useGame = create((set, get) => ({
         get().markTalked('barista')
         get().say(CAFE.baristaName, CAFE.baristaGreeting, '🐰', () => get().openPanel('cafe'))
         break
+      case 'hamza':
+        get().talkHamza()
+        break
       case 'shop': {
+        if (it.id === 'icecream') { get().iceCreamCounter(); break }
         const shop = SHOPS[it.id]
+        if (s.shopDay === 'shopping' || it.id === 'shoes') {
+          // Shopping Day: browse the shelves (buying needs Hamza, the official bag carrier)
+          get().markTalked(it.id)
+          const line = s.shopDay === 'shopping' ? `Welcome in, ${FRIEND_NAME}! Have a look around. 🛍️` : shop.line
+          get().say(`${shop.keeper} · ${shop.name}`, line, '🛍️', () => get().openBrowse(it.id))
+          break
+        }
         get().markTalked(it.id)
         const tab = { clothing: 'outfit', accessories: 'hat', gifts: 'bag' }[it.id]
         get().say(`${shop.keeper} · ${shop.name}`, shop.line, '🛍️', () => get().openPanel('shop', tab))
@@ -361,6 +384,147 @@ export const useGame = create((set, get) => ({
     get().notify(BUNNY.sit.label, BUNNY.sit.note, BUNNY.sit.emoji)
   },
 
+  // ---------- shopping day with Hamza ----------
+  talkHamza: () => {
+    const s = get()
+    const H = SHOPPING_DAY
+    if (s.shopDay === 'idle' || s.shopDay === 'done') {
+      hamzaAction('wave', 1.4)
+      get().say(H.name, s.shopRounds ? H.inviteAgain : H.invite, '😄', () => get().startShopping())
+    } else if (s.shopDay === 'shopping') {
+      if (!s.purchases.length) {
+        hamzaAction('laugh', 1.2)
+        get().say(H.name, H.idleLines[Math.floor(Math.random() * H.idleLines.length)], '😄')
+      } else {
+        audio.play('pop')
+        clearInput()
+        set({ panel: 'hamza' })
+      }
+    } else if (s.shopDay === 'icecream') {
+      get().say(H.name, `${SHOPS.icecream.name} is right by the street sign. I can already taste it. 🍦`, '😋')
+    }
+  },
+  startShopping: () => {
+    audio.play('discover')
+    hamza.bags = ['#f7a8c4']
+    hamza.mode = 'following'
+    hamza.iceCream = null; hamza.giving = false; hamza.sitting = false; hamza.eatK = 0
+    hamzaAction('cheer', 1.2)
+    playAction('cheer', 1.2)
+    set({ shopDay: 'shopping', purchases: [], flavour: null, iceEaten: 0, giftOpened: false })
+    get().notify('Shopping Day!', SHOPPING_DAY.startNote, '🛍️')
+  },
+  openBrowse: (shopId) => {
+    audio.play('pop')
+    clearInput()
+    set({ panel: 'browse', browseShop: shopId })
+  },
+  buyItem: (shopId, itemId) => {
+    const s = get()
+    const H = SHOPPING_DAY
+    if (s.shopDay !== 'shopping') return
+    if (s.purchases.some((p) => p.item === itemId)) return
+    if (hamza.bags.length >= H.maxBags) {
+      set({ panel: null })
+      hamzaAction('wobble', 1.6)
+      get().say(H.name, H.fullLine, '😵')
+      return
+    }
+    const item = H.shops[shopId].items.find((i) => i.id === itemId)
+    hamza.bags = [...hamza.bags, H.shops[shopId].color]
+    const n = hamza.bags.length
+    audio.play('reward')
+    playAction('cheer', 1.2)
+    set({ panel: null, purchases: [...s.purchases, { shop: shopId, item: itemId }] })
+    get().notify(`${item.name}!`, `Paid with ${item.price}. Hamza now carries ${n} bags.`, item.emoji)
+    // Hamza's arms react to the growing pile
+    hamzaAction(n >= 5 ? 'wobble' : n >= 3 ? 'adjust' : 'laugh', n >= 5 ? 1.6 : 1.1)
+    const lines = []
+    if (H.bagLines[n]) lines.push(H.bagLines[n])
+    if (n >= H.maxBags) lines.push(H.fullLine)
+    else if (n >= 4) lines.push(`${H.suggestIceCream} Talk to me whenever you're ready.`)
+    if (lines.length) setTimeout(() => { if (!get().dialog && get().shopDay === 'shopping') get().say(H.name, lines, n >= 4 ? '😵' : '😅') }, 650)
+  },
+  keepShopping: () => { audio.play('click'); hamzaAction('adjust', 1.1); set({ panel: null }) },
+  iceCreamBreak: () => {
+    audio.play('pop')
+    set({ panel: null, shopDay: 'icecream' })
+    hamzaAction('cheer', 1.2)
+    get().say(SHOPPING_DAY.name, `Yes! To ${SHOPS.icecream.name}, right by the street sign. 🍦`, '😋')
+    get().notify('Ice cream break!', `Meet Captain Cone at ${SHOPS.icecream.name}`, '🍦')
+  },
+  iceCreamCounter: () => {
+    const s = get()
+    const shop = SHOPS.icecream
+    get().markTalked('icecream')
+    if (s.shopDay === 'icecream' || (s.shopDay === 'shopping' && s.purchases.length)) {
+      get().say(`${shop.keeper} · ${shop.name}`, 'Two cones for the shopping champions? Coming right up! 🍦', '🍦', () => { audio.play('pop'); clearInput(); set({ panel: 'flavour' }) })
+    } else if (s.shopDay === 'shopping') {
+      get().say(SHOPPING_DAY.name, SHOPPING_DAY.needPurchase, '😄')
+    } else get().say(`${shop.keeper} · ${shop.name}`, shop.line, '🍦')
+  },
+  pickFlavour: (id) => {
+    const H = SHOPPING_DAY
+    audio.play('ding')
+    clearInput()
+    set({ panel: null, flavour: id, fading: true, shopDay: 'eating', iceEaten: 0 })
+    setTimeout(() => {
+      // sit down together on the bench in front of the kiosk
+      const { ifra, hamza: hz, facing } = BENCH_SEATS
+      player.x = ifra.x; player.z = ifra.z; player.y = 0; player.vy = 0; player.grounded = true
+      player.facing = facing; player.speed = 0; player.sitting = true; player.actionT = 0
+      placeHamza(hz.x, hz.z, facing)
+      hamza.mode = 'seated'; hamza.sitting = true; hamza.iceCream = H.hamzaFlavour.color; hamza.eatK = 0
+      cam.yaw = Math.PI; cam.pitch = 0.3
+      set({ nearby: null })
+      setTimeout(() => set({ fading: false }), 300)
+      setTimeout(() => get().benchChat(0), 1100)
+    }, 900)
+  },
+  benchChat: (i) => {
+    const s = get()
+    const H = SHOPPING_DAY
+    const flavour = H.flavours.find((f) => f.id === s.flavour)?.name || 'Strawberry'
+    const chat = H.chat(flavour, hamza.bags.length)
+    if (i >= chat.length) return get().giveGift()
+    const line = chat[i]
+    // both nibble away at their ice cream as they talk
+    const k = Math.min(0.92, (i + 1) / chat.length)
+    hamza.eatK = k
+    set({ iceEaten: k })
+    if (line.who === 'hamza') hamzaAction(i % 2 ? 'laugh' : 'wave', 1.2)
+    get().say(line.who === 'hamza' ? H.name : FRIEND_NAME, line.text, line.who === 'hamza' ? '😄' : '💗', () => setTimeout(() => get().benchChat(i + 1), 250))
+  },
+  giveGift: () => {
+    audio.play('magic')
+    // Hamza stands up and holds out one more (golden) bag
+    placeHamza(18.85, 1.5, Math.atan2(BENCH_SEATS.ifra.x - 18.85, BENCH_SEATS.ifra.z - 1.5))
+    Object.assign(hamza, { mode: 'giving', sitting: false, iceCream: null, giving: true })
+    player.facing = Math.atan2(18.85 - player.x, 1.5 - player.z)
+    set({ shopDay: 'gift', giftOpened: false, giftReady: false, iceEaten: 1 })
+    // let her see him holding out the glowing bag for a moment before it opens up
+    setTimeout(() => { if (get().shopDay === 'gift') set({ giftReady: true }) }, 1800)
+  },
+  openShopGift: () => {
+    if (get().giftOpened) return
+    audio.play('reward')
+    setTimeout(() => audio.play('heart', { volume: 0.6 }), 700)
+    hamzaAction('cheer', 1.4)
+    set({ giftOpened: true })
+  },
+  finishShopDay: () => {
+    audio.play('click')
+    Object.assign(hamza, { giving: false })
+    hamzaAction('wave', 1.4)
+    // stand up from the bench
+    player.sitting = false
+    player.x = BENCH_SEATS.ifra.x; player.z = 1.25; player.facing = Math.PI
+    playAction('cheer', 1.4)
+    set((st) => ({ shopDay: 'done', shopRounds: st.shopRounds + 1, flavour: null, iceEaten: 0 }))
+    // he says goodbye first, then strolls back to his spot by the street sign
+    get().say(SHOPPING_DAY.name, SHOPPING_DAY.goodbye, '😄', () => { if (hamza.mode === 'giving') hamza.mode = 'returning' })
+  },
+
   // ---------- wishing garden ----------
   enterGarden: () => {
     audio.play('whoosh')
@@ -447,4 +611,4 @@ export function getQuests(s) {
   return { list, current }
 }
 
-export const isBusy = (s) => s.paused || !!s.dialog || !!s.panel || !!s.reveal || s.fading || s.gardenIntro || s.celebrate || s.phase !== 'playing'
+export const isBusy = (s) => s.paused || !!s.dialog || !!s.panel || !!s.reveal || s.fading || s.gardenIntro || s.celebrate || s.shopDay === 'eating' || s.shopDay === 'gift' || s.phase !== 'playing'
